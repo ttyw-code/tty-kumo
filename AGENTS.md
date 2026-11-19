@@ -37,7 +37,7 @@ src/
 
 ## Build details
 
-- Main process outputs **CJS** (`.cjs`) into `out/src/main/` — `main.cjs`, `preload.cjs`, `worker.cjs`
+- Main process outputs **CJS** (`.mjs`) into `out/src/main/` — `main.mjs`, `preload.mjs`, `worker.mjs`
 - Renderer outputs into `out/renderer/`
 - `vite.main.config.ts` has `emptyOutDir: false` so all three CJS entries coexist
 - `build-esbuild.js` is legacy — actual builds use Vite
@@ -45,16 +45,16 @@ src/
 
 ### ⚠️ preload 必须单独构建（踩过的坑）
 
-**sandbox preload 不能 require 相对文件**。`common/ipc.ts` 被 main 与 preload 共享时，rollup 会把共享模块抽成公共 chunk，preload 写出 `require('./chunk-ipc.cjs')` → 沙箱里 `module not found` → 整个 preload 加载失败 → `window.ipcChannel` 全没了 → **「点 New Chat 没反应」**。
+**sandbox preload 不能 require 相对文件**。`common/ipc.ts` 被 main 与 preload 共享时，rollup 会把共享模块抽成公共 chunk，preload 写出 `require('./chunk-ipc.mjs')` → 沙箱里 `module not found` → 整个 preload 加载失败 → `window.ipcChannel` 全没了 → **「点 New Chat 没反应」**。
 
 因此 `vite.main.config.ts` 按 `--mode` 分两轮：`--mode main`（main + worker）与 `--mode preload`（单入口，自包含）。`build:main` / `dev:main` 都已按此拆分。`src/main/build-config.test.ts` 守着这条，改构建脚本前先看它。
 
 ## Dev workflow gotchas
 
-- `wait-on` blocks until `out/src/main/main.cjs`, `out/src/main/preload.cjs`, AND `tcp:127.0.0.1:5175` are ready
-- `nodemon` restarts electron when any `.cjs` in `out/src/main` changes
+- `wait-on` blocks until `out/src/main/main.mjs`, `out/src/main/preload.mjs`, AND `tcp:127.0.0.1:5175` are ready
+- `nodemon` restarts electron when any `.mjs` in `out/src/main` changes
 - `VITE_DEV_SERVER_URL=http://localhost:5175` is set by `dev:electron` — main process reads this to load from dev server vs file
-- **Preload path**: resolved from `out/src/main/preload.cjs` in both dev and packaged
+- **Preload path**: resolved from `out/src/main/preload.mjs` in both dev and packaged
 - CSP headers in `renderer/index.html` allow `localhost:5175` connections; update if port changes
 - Build order matters: `build:main` must complete before `build:renderer` in `yarn start` (and `dev:electron` depends on main CJS files existing)
 
@@ -78,7 +78,7 @@ src/
 - `Event<T>` 统一来自 `@/base/event`，不要再就地定义
 - 迁移步骤、错误 code 表与已知边界见 `docs/specs/ipc-channel.md`
 
-构建注意：`common/ipc.ts` 被 main 与 preload 共享后会抽出 `out/src/main/chunk-ipc.cjs`，preload 用相对路径 require 它。`chunkFileNames` 已固定为 `chunk-[name].cjs` —— **别改回默认的内容 hash 命名**，配合 `emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob（死 chunk 会进安装包）。**若改成显式列文件必须带上 chunk**。
+构建注意：`common/ipc.ts` 被 main 与 preload 共享后会抽出 `out/src/main/chunk-ipc.mjs`，preload 用相对路径 require 它。`chunkFileNames` 已固定为 `chunk-[name].mjs` —— **别改回默认的内容 hash 命名**，配合 `emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob（死 chunk 会进安装包）。**若改成显式列文件必须带上 chunk**。
 
 ## Testing
 

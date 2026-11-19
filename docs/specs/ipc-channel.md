@@ -164,17 +164,18 @@ Error invoking remote method 'agent:chat:load': Error: 会话不存在或已被�
 
 **Electron 的 sandbox preload 不能 require 相对文件。**
 
-`common/ipc.ts` 被 main 与 preload 同时引用，rollup 在多入口下会把它抽成公共 chunk，preload 于是写出 `require('./chunk-ipc.cjs')`，沙箱里直接：
+`common/ipc.ts` 被 main 与 preload 同时引用，rollup 在多入口下会把它抽成公共 chunk，preload 于是写出 `require('./chunk-ipc.mjs')`，沙箱里直接：
 
 ```
-Unable to load preload script: ...\out\src\main\preload.cjs
-Error: module not found: ./chunk-ipc.cjs
+Unable to load preload script: ...\out\src\main\preload.mjs
+Error: module not found: ./chunk-ipc.mjs
 ```
 
 整个 preload 加载失败 → `window.ipcChannel` / `window.agentBridge` 全部消失 → 渲染端拿不到 IPC 通道就一律 `return`，表现为**「点 New Chat 没反应」**（这个坑真踩过一次，2026-10-14 修）。
 
 所以 `vite.main.config.ts` 按 `--mode` 分两轮构建，preload 走**单入口**（rollup 不做代码分割，产物自包含）：
 
+## （此处以于11-19整理成一次构建）
 ```bash
 vite build --config vite.main.config.ts --mode main      # main + worker
 vite build --config vite.main.config.ts --mode preload   # preload，自包含
@@ -182,4 +183,4 @@ vite build --config vite.main.config.ts --mode preload   # preload，自包含
 
 `src/main/build-config.test.ts` 守着这条：`build:main` / `dev:main` 必须带 `--mode preload`、配置里必须有 `preloadOnly` 分支、产物里不得出现相对 require。
 
-另外，`chunkFileNames` 固定为 `chunk-[name].cjs` —— 默认的内容 hash 命名配合 `emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob（死 chunk 会一起进安装包）；若把打包清单改成显式列文件，**务必带上 chunk**。
+另外，`chunkFileNames` 固定为 `chunk-[name].mjs` —— 默认的内容 hash 命名配合 `emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob（死 chunk 会一起进安装包）；若把打包清单改成显式列文件，**务必带上 chunk**。

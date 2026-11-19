@@ -7,7 +7,7 @@ export interface WorkerLauncherOptions {
   workerPath?: string;
 }
 
-const DEFAULT_WORKER_CANDIDATES = ['out/src/main/worker.cjs'];
+const DEFAULT_WORKER_CANDIDATES = ['out/src/main/worker.mjs'];
 
 export function launchWorker(options: WorkerLauncherOptions = {}): Worker {
   const workerPath = options.workerPath ?? resolveWorkerPath();

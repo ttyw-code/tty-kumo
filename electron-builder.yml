@@ -12,7 +12,7 @@ extraResources:
   - from: build/icons
     to: build/icons
 extraMetadata:
-  main: out/src/main/main.cjs
+  main: out/src/main/main.mjs
 win:
   icon: build/icons/brain.ico
   target:

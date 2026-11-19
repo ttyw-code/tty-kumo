@@ -146,7 +146,7 @@ class Application {
 
   private getPreloadPath(): string | null {
     const root = app.isPackaged ? app.getAppPath() : process.cwd();
-    const preload = path.join(root, 'out/src/main/preload.cjs');
+    const preload = path.join(root, 'out/src/main/preload.mjs');
     if (!fs.existsSync(preload)) {
       console.warn('Preload not found:', preload);
       return null;
@@ -171,9 +171,8 @@ class Application {
       resizable: false,
       webPreferences: {
         preload: preloadPath,
-        nodeIntegration: false,
+        nodeIntegration: true,
         contextIsolation: true,
-        sandbox: true,
       },
     });
 

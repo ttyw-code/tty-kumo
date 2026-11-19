@@ -11,10 +11,10 @@ const root = join(here, '../..');
  *
  * Electron 的 sandbox preload **不能 require 相对文件**。rollup 在多入口下会把
  * main 与 preload 共享的模块（`common/ipc.ts` 两边都引用）抽成公共 chunk，
- * preload 于是写出 `require('./chunk-ipc.cjs')`，沙箱里直接：
+ * preload 于是写出 `require('./chunk-ipc.mjs')`，沙箱里直接：
  *
- *     Unable to load preload script: ...\preload.cjs
- *     Error: module not found: ./chunk-ipc.cjs
+ *     Unable to load preload script: ...\preload.mjs
+ *     Error: module not found: ./chunk-ipc.mjs
  *
  * 整个 preload 加载失败 → `window.ipcChannel` / `window.agentBridge` 全没了 →
  * 渲染端拿不到通道就一律 return，表现为「点 New Chat 没反应」。
@@ -41,7 +41,7 @@ describe('主进程构建形态', () => {
   });
 
   it('preload 产物不依赖任何相对路径文件', () => {
-    const file = join(root, 'out/src/main/preload.cjs');
+    const file = join(root, 'out/src/main/preload.mjs');
     if (!existsSync(file)) return; // 尚未构建过就跳过
 
     const code = readFileSync(file, 'utf8');
@@ -53,7 +53,7 @@ describe('主进程构建形态', () => {
   });
 
   it('preload 产物把共享模块内联了（能查到 IPC 通道常量）', () => {
-    const file = join(root, 'out/src/main/preload.cjs');
+    const file = join(root, 'out/src/main/preload.mjs');
     if (!existsSync(file)) return;
 
     const code = readFileSync(file, 'utf8');

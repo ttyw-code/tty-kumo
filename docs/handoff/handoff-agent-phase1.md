@@ -48,7 +48,7 @@ tty-kumo 是 Electron + Vite + React + TS 桌面应用（Windows），正在改�
 ## 关键架构决策与坑（必须遵守）
 
 1. **LLM 调用只能放主进程**。渲染进程 CSP 打包后只允许 `'self'`，外网封死；`sandbox: true` 下渲染无 Node。硬约束。
-2. **sandbox preload 不能 require 外部模块**。rollup 会把共享模块拆成独立 chunk，preload 若 import 运行时模块会生成 `require('./xxx.cjs')` → 打包后崩溃。**已实际命中**。解法：preload 只用纯类型 import（`import type`），运行时 channel 字符串写死。新加 preload 逻辑保持此模式。**同步护栏**：`src/common/ipc.test.ts` 校验两处 channel 一致。
+2. **sandbox preload 不能 require 外部模块**。rollup 会把共享模块拆成独立 chunk，preload 若 import 运行时模块会生成 `require('./xxx.mjs')` → 打包后崩溃。**已实际命中**。解法：preload 只用纯类型 import（`import type`），运行时 channel 字符串写死。新加 preload 逻辑保持此模式。**同步护栏**：`src/common/ipc.test.ts` 校验两处 channel 一致。
 3. **渲染进程只持 zustand 投影**，agent 运行状态全在主进程。
 4. **流式推送**：主→渲染用 `webContents.send('agent:stream', evt)`，渲染按 `chatId`+`runId` 路由（事件必须带 chatId，多会话并发靠它）。未用 MessageChannelMain（等实测需要再升级）。
 5. **占位消息模式**：发送时插 user+空 assistant 两条消息，流式内容直接 append 到占位消息，消息数组是唯一真相源。`streaming` 只存 `{runId, assistantId}` 用于路由/标记。done/aborted/error 统一封口。
@@ -86,7 +86,7 @@ tty-kumo 是 Electron + Vite + React + TS 桌面应用（Windows），正在改�
 - `yarn build`（main + renderer）✓
 - `yarn test` ✓（vitest 4/4：contextMenu 3 + ipc channel 同步 1）
 - **人工 UI 验收** ✓（`yarn dev`：流式到达/停止即断标（已停止）/多会话切换不串台/流式中切会话不丢/双击不双跑/删流式会话中止——全部无错误）
-- preload.cjs 打包产物无外部 chunk require ✓
+- preload.mjs 打包产物无外部 chunk require ✓
 
 ## Suggested skills
 

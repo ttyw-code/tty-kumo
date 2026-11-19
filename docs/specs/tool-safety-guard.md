@@ -111,7 +111,7 @@ yarn test src/main/agent                    # 只跑 agent 相关
 ### 第 4 层：构建产物校验
 
 ```bash
-yarn build && grep -c 'require("os")' out/src/main/main.cjs   # 必须 >= 1
+yarn build && grep -c 'require("os")' out/src/main/main.mjs   # 必须 >= 1
 ```
 
 `vite.main.config.ts` 的 `external` 漏配 `os` 时，vite 会静默把它编成 `{}`，运行到 `os.homedir()` 才抛错、应用根本起不来——这个坑踩过一次，产物里查一眼最省事。
