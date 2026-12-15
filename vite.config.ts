@@ -2,24 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import inspect from 'vite-plugin-inspect';
 import path from 'path';
-import oxc from 'vite-plugin-oxc';
-import type VitePluginOxcOptions from 'vite-plugin-oxc';
 
-
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: path.resolve(__dirname, 'src/renderer'),
   base: './',
-  plugins: [
-    oxc({
-      transform: {},
-      minify: {},
-      resolve: {},
-      reactRefresh: false,
-    }),
-    react(), inspect()],
-  logLevel: 'error',
+  plugins: [react(), ...(command === 'serve' ? [inspect()] : [])],
   server: {
-    host: '0.0.0.0',
+    host: '127.0.0.1',
     port: 5175,
     hmr: {
       host: 'localhost',
@@ -43,4 +32,4 @@ export default defineConfig({
       }
     }
   },
-});
+}));

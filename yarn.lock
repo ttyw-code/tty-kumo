@@ -1974,17 +1974,6 @@ at-least-node@^1.0.0:
   resolved "https://registry.npmmirror.com/at-least-node/-/at-least-node-1.0.0.tgz#602cd4b46e844ad4effc92a8011a3c46e0238dc2"
   integrity sha512-+q/t7Ekv1EDY2l6Gda6LLiX14rU9TV20Wa3ofeQmwPFZbOMo9DXrLbOjFaaclkXKWidIaopwAObQDqwWtGUjqg==
 
-autoprefixer@^10.4.20:
-  version "10.5.0"
-  resolved "https://registry.npmmirror.com/autoprefixer/-/autoprefixer-10.5.0.tgz#33d87e443430f020a0f85319d6ff1593cb291be9"
-  integrity sha512-FMhOoZV4+qR6aTUALKX2rEqGG+oyATvwBt9IIzVR5rMa2HRWPkxf+P+PAJLD1I/H5/II+HuZcBJYEFBpq39ong==
-  dependencies:
-    browserslist "^4.28.2"
-    caniuse-lite "^1.0.30001787"
-    fraction.js "^5.3.4"
-    picocolors "^1.1.1"
-    postcss-value-parser "^4.2.0"
-
 aws4@^1.13.2:
   version "1.13.2"
   resolved "https://registry.npmmirror.com/aws4/-/aws4-1.13.2.tgz#0aa167216965ac9474ccfa83892cfb6b3e1e52ef"
@@ -4667,18 +4656,7 @@ vite-plugin-inspect@^11.3.3:
     unplugin-utils "^0.3.1"
     vite-dev-rpc "^2.0.0"
 
-vite-plugin-oxc@^0.0.4:
-  version "0.0.4"
-  resolved "https://registry.yarnpkg.com/vite-plugin-oxc/-/vite-plugin-oxc-0.0.4.tgz#b4a8c81544aa0c01c99336e54acde74be28b046a"
-  integrity sha512-SYlp4WRc9RXiBy5e1GpgO5Xv+CxlLJf6b2hr/K5/btFE1Uyj/Skqqkyx/TZ0bfKvtUYC+vgmeQFq8lfXz0n49w==
-  dependencies:
-    "@ampproject/remapping" "^2.3.0"
-    oxc-minify "^0.115.0"
-    oxc-resolver "^11.19.1"
-    oxc-transform "^0.115.0"
-    react-refresh "^0.18.0"
-
-vite@^6.0.0:
+vite@^6.0.0, "vite@^6.0.0 || ^7.0.0 || ^8.0.0", vite@^6.4.3:
   version "6.4.3"
   resolved "https://registry.npmmirror.com/vite/-/vite-6.4.3.tgz#85a164db7ce706f2a776812efa2b340f1721858e"
   integrity sha512-NTKlcQjlAK7MlQoyb6LgaqHc8sso/pVyUJYWMws3jg21uTJw/LddqIFPcPqP6PzpgbIcZyKI85sFE4HBrQDA8A==
@@ -4689,19 +4667,6 @@ vite@^6.0.0:
     postcss "^8.5.3"
     rollup "^4.34.9"
     tinyglobby "^0.2.13"
-  optionalDependencies:
-    fsevents "~2.3.3"
-
-"vite@^6.0.0 || ^7.0.0 || ^8.0.0":
-  version "8.1.4"
-  resolved "https://registry.yarnpkg.com/vite/-/vite-8.1.4.tgz#3cd711f31de805e5154ab47948349e693314d581"
-  integrity sha512-bTT9PsdWO+MQMNG9ZXIP/qM9wGh37DFxTV/sPq9cFpHr3w4jkgef032PkAL9jAqhk3Nz8NQw3O8n6/xFkqO4QQ==
-  dependencies:
-    lightningcss "^1.32.0"
-    picomatch "^4.0.5"
-    postcss "^8.5.16"
-    rolldown "~1.1.4"
-    tinyglobby "^0.2.17"
   optionalDependencies:
     fsevents "~2.3.3"
 

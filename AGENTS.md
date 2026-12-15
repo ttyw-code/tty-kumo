@@ -11,12 +11,15 @@ yarn dev              # concurrent main build (watch) + renderer dev server + el
 yarn build            # build:main then build:renderer
 yarn build:main       # vite build --config vite.main.config.ts
 yarn build:renderer   # vite build (renderer)
-yarn start            # build + electron .
+yarn typecheck        # tsc --noEmit（tsconfig 已设 noEmit）
+yarn test             # vitest run
+yarn start            # prestart 会先 yarn build，再 electron .
 yarn pack:win         # build + electron-builder --win
-yarn clean            # rm -rf ./out
+yarn clean            # 删除 ./out（跨平台 node fs.rmSync）
 ```
 
 Dev server runs on **port 5175** (not default 5173).
+包管理器唯一是 **yarn 1.22**（`yarn.lock`）。Node 要求 `^20.19.0 || >=22.12.0`（`.nvmrc` 为 22）。
 
 ## Architecture
 
@@ -29,7 +32,7 @@ src/
   platform/       Platform abstractions (window, DI/graph)
 ```
 
-- **UI framework**: HeroUI (`@heroui/react`) + Lucide icons (`lucide-react`) + Tailwind CSS v4
+- **UI framework**: HeroUI (`@heroui/react`) + Lucide icons (`lucide-react`) + Tailwind CSS v4（CSS-first，不要再加 `tailwind.config.ts`）
 - **Database**: LowDB v7 running in a Node `worker_threads` (client: `src/main/database/persister.ts`, worker: `src/main/database/lowdb-worker.ts`). KV 是 `string → string`，每次 `put` 都会整文件重写 —— 别在流式回调里逐 delta 落盘
 - **Session storage**: 会话与消息的**真相源在主进程** —— `src/main/agent/session.ts` 的 `SessionStore`（`chat:index` + `chat:{id}`）；渲染端 `store/index.ts` 只是投影。设计见 `docs/specs/phase2-session-persistence.md`
 - **Tool safety**: 工具执行统一走 `DefaultToolRegistry.execute`，三层防护（`Tool.validate` 硬拦截 → `risk: 'confirm'` 弹窗放行 → 输出截断）。策略见 `docs/specs/tool-safety-guard.md`
@@ -37,48 +40,50 @@ src/
 
 ## Build details
 
-- Main process outputs **CJS** (`.mjs`) into `out/src/main/` — `main.mjs`, `preload.mjs`, `worker.mjs`
-- Renderer outputs into `out/renderer/`
-- `vite.main.config.ts` has `emptyOutDir: false` so all three CJS entries coexist
-- `build-esbuild.js` is legacy — actual builds use Vite
-- `package.json` has `"type": "module"` but main process entries are CJS
+- 主进程产物是 **ESM**（`.mjs`），输出到 `out/src/main/`：`main.mjs`、`preload.mjs`、`worker.mjs`，以及公共 chunk `chunk-ipc.mjs`
+- Renderer 输出到 `out/renderer/`
+- `"type": "module"` 与 `.mjs` 主进程产物一致
+- `vite.main.config.ts` 有 `emptyOutDir: false`，让主/预加载/worker 三个入口及共享 chunk 共存；`sourcemap: true`，但打包 `files` 已排除 `out/**/*.map`
+- 构建/测试只用 **Vite 6**（`resolutions.vite` 钉住）。`vite-plugin-oxc` 已移除（deprecated），React 由 `@vitejs/plugin-react` 处理
+- 旧的 `build-esbuild.js` 是遗留脚本，实际构建走 Vite
 
-### ⚠️ preload 必须单独构建（踩过的坑）
+### preload 与 chunk 的边界
 
-**sandbox preload 不能 require 相对文件**。`common/ipc.ts` 被 main 与 preload 共享时，rollup 会把共享模块抽成公共 chunk，preload 写出 `require('./chunk-ipc.mjs')` → 沙箱里 `module not found` → 整个 preload 加载失败 → `window.ipcChannel` 全没了 → **「点 New Chat 没反应」**。
+窗口是 `nodeIntegration: true` + `contextIsolation: true`，**没有 sandbox**，因此 preload 可以 `import` 共享 chunk（当前是 `./chunk-ipc.mjs`）。
 
-因此 `vite.main.config.ts` 按 `--mode` 分两轮：`--mode main`（main + worker）与 `--mode preload`（单入口，自包含）。`build:main` / `dev:main` 都已按此拆分。`src/main/build-config.test.ts` 守着这条，改构建脚本前先看它。
+但**所有 preload 引用的相对文件必须真实存在且被打进安装包**：`common/ipc.ts` 被 main 与 preload 共享后会被 rollup 抽成 `out/src/main/chunk-ipc.mjs`，preload 相对引用它。`chunkFileNames` 固定为 `chunk-[name].mjs` —— **别改回内容 hash 命名**（`emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob，死 chunk 会进安装包）。若把打包清单改为显式列文件，**必须带上 chunk**。
+
+`src/main/build-config.test.ts` 按当前窗口配置自适应：通用约束（入口匹配、preload 相对依赖存在、打包 `files` 覆盖 `out/**/*`）始终生效；sandbox 专属约束仅在检测到 `sandbox: true` 时生效。改构建脚本前先看它。
 
 ## Dev workflow gotchas
 
 - `wait-on` blocks until `out/src/main/main.mjs`, `out/src/main/preload.mjs`, AND `tcp:127.0.0.1:5175` are ready
-- `nodemon` restarts electron when any `.mjs` in `out/src/main` changes
+- `nodemon` watches `out/src/main` with `--ext mjs` and restarts electron when products change（改回 `--ext cjs` 会导致主进程改动不触发重启）
 - `VITE_DEV_SERVER_URL=http://localhost:5175` is set by `dev:electron` — main process reads this to load from dev server vs file
 - **Preload path**: resolved from `out/src/main/preload.mjs` in both dev and packaged
 - CSP headers in `renderer/index.html` allow `localhost:5175` connections; update if port changes
-- Build order matters: `build:main` must complete before `build:renderer` in `yarn start` (and `dev:electron` depends on main CJS files existing)
+- Build order matters: `build:main` must complete before `build:renderer` in `yarn build` / `yarn start` (and `dev:electron` depends on main files existing)
 
 ## App lifecycle (main process)
 
 - `app.requestSingleInstanceLock()` prevents duplicate instances
 - `Main.start()` is essentially a no-op (empty `startup()`)
 - Real init happens in `app.whenReady()` → `initApp()` → `createWindow()` → `createTray()`
-- Window uses frameless/transparent mode with `contextIsolation: true` and `sandbox: true`
-- Window controls: `app:quit`, `app:window:minimize`, `app:window:close` — exposed via `contextBridge` as `window.appBridge`
+- Window uses frameless/transparent mode with `nodeIntegration: true` and `contextIsolation: true`（无 `sandbox`）
+- 窗口控制：`app:quit`、`app:window:minimize`、`app:window:close`，统一走 `window.ipcChannel.call(IPC.xxx)`；`window.appBridge` 已删除
 - `platform/window/window.ts` has a `BaseWindow` wrapper class but `main.ts` uses raw `BrowserWindow` directly
 
 ## IPC
 
 通道名唯一来源是 `src/common/ipc.ts` 的 `IPC` 常量 —— **不要在 preload 或 handler 里手写字符串**，`common/ipc.test.ts` 会检查。
 
-- **所有请求-响应调用走 `window.ipcChannel.call(IPC.xxx, arg)`**。13 个 invoke 通道已全部迁移；`AgentBridge` 只剩 `onStream`（推送订阅）与 `confirmTool`（单向），**不要再往上加具名方法**
+- **所有请求-响应调用走 `window.ipcChannel.call(IPC.xxx, arg)`**。13 个 invoke 通道已全部迁移；`AgentBridge` 只剩 `onStream`（推送订阅），**不要再往上加具名方法**
+- **反向请求（主 → 渲染）**：`RendererRequester` + `agent:request` / `agent:request:reply`（`INTERNAL_CHANNELS`，preload 内部处理）。渲染端用 `ipcChannel.register(服务名, handler)` 提供能力，服务名须在 `RENDERER_CHANNELS` 内；**handler 必须回信（成功失败都要）**
 - **通道参数必须是单个可结构化克隆的值**。多参数命令打包成对象：`call(IPC.chatRename, { chatId, title })`，不能 `call(IPC.chatRename, chatId, title)`
-- **preload 里有命令白名单**（`INVOKE_COMMANDS`/`EVENT_CHANNELS`/`ONE_WAY_COMMANDS`）—— contextIsolation 下泛型 call 不收口就等于把整个 `ipcRenderer` 交给渲染进程，别为了省事删掉
+- **preload 里有白名单**（`INVOKE_COMMANDS` / `EVENT_CHANNELS` / `RENDERER_CHANNELS`；反向请求通道在 `INTERNAL_CHANNELS`）—— contextIsolation 下泛型 call 不收口就等于把整个 `ipcRenderer` 交给渲染进程，别为了省事删掉
 - 跨进程错误走 `IPCResult` 信封（`asIPCResult` 包、客户端 `call` 解）：直接 throw 会被 Electron 拼成一坨字符串、`code` 全丢
 - `Event<T>` 统一来自 `@/base/event`，不要再就地定义
 - 迁移步骤、错误 code 表与已知边界见 `docs/specs/ipc-channel.md`
-
-构建注意：`common/ipc.ts` 被 main 与 preload 共享后会抽出 `out/src/main/chunk-ipc.mjs`，preload 用相对路径 require 它。`chunkFileNames` 已固定为 `chunk-[name].mjs` —— **别改回默认的内容 hash 命名**，配合 `emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob（死 chunk 会进安装包）。**若改成显式列文件必须带上 chunk**。
 
 ## Browser Support
 
@@ -86,15 +91,13 @@ src/
 
 ## Testing
 
-`yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `src/renderer/src/test/setup.ts`). `yarn test:watch` for watch mode. There is no `typecheck` script — run `npx tsc --noEmit` directly; it must stay at 0 errors.
+`yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `src/renderer/src/test/setup.ts`). `yarn test:watch` for watch mode. `yarn typecheck` 跑 `tsc --noEmit`，必须保持 0 错误。
 
 拒绝类断言要落在**副作用**上（如 `expect(fs.existsSync(target)).toBe(false)`），只验返回文案会漏掉静默失效。
 
 ## CI
 
-GitHub Actions (`.github/workflows/electron-build.yml`) builds on windows/macos/ubuntu, runs `npm install` + `npm run build` + `npx electron-builder --publish=never`.
-
-⚠️ 两个已知问题：workflow 用的是 `npm install`，但仓库锁文件是 `yarn.lock`（依赖漂移风险）；且 CI **只 build，不跑 vitest 也不跑 tsc**，所以本地验证不能省。
+GitHub Actions (`.github/workflows/electron-build.yml`) runs on windows/macos/ubuntu with Node 22（`.nvmrc`），依次执行 `yarn install --frozen-lockfile` → `yarn typecheck` → `yarn test` → `yarn build`；Windows 上额外 `npx electron-builder --win --publish=never` 验证打包。
 
 ## Agent skills
 

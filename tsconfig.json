@@ -2,10 +2,8 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
-    "outDir": "out",
-    "rootDir": "./",
-    "moduleResolution": "node",
-    "ignoreDeprecations": "5.0",
+    "moduleResolution": "bundler",
+    "noEmit": true,
     "esModuleInterop": true,
     "jsx": "react-jsx",
     "strict": true,
