@@ -72,11 +72,11 @@ const App: React.FC = () => {
   return (
     <div className=" h-full w-full overflow-hidden flex justify-start gap-1 bg-background p-2">
       <Sidebar expanded={expanded} />
-      <div className="h-full flex-1 flex flex-col overflow-hidden">
+      <main className="h-full flex-1 flex flex-col overflow-hidden">
         <Header onExit={clickExit} onOpenConfig={() => setConfigOpen(true)} />
         <Message />
         <ChatInput onSend={sendMessage} disabled={!!streaming} />
-      </div>
+      </main>
       <ConfigModal open={configOpen} onOpenChange={setConfigOpen} />
       <ToolConfirmModal />
     </div>

@@ -3,12 +3,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * meta[name=color-scheme] 只是呈现提示，作者 CSS 的 color-scheme 会覆盖它。
+ * 把 meta 映射回来，让原生 UI（滚动条、表单控件、画布背景）跟随用户选择；
+ * 基础值保持 light dark —— JS 不运行时自动跟随系统，不会坏掉。
+ * 见 guides/visual-design/dark-mode.md
+ */
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+}
+
 html,
 body {
   height: 100%;
   width: 100%;
   overflow: hidden;
-  background: transparent;
+  background: light-dark(#f4f4f5, #0b0b0d);
 }
 
 #root {

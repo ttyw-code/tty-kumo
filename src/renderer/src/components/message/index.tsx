@@ -25,7 +25,8 @@ const Message: React.FC = () => {
           {list.map((msg) => (
             <div
               key={msg.id}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              // 长会话里跳过屏幕外消息的布局/渲染，降低流式输出时的长任务
+              className={`flex [content-visibility:auto] [contain-intrinsic-size:auto_80px] ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
                 className={`max-w-[80%] rounded-xl px-3 py-2 whitespace-pre-wrap wrap-break-word text-sm ${

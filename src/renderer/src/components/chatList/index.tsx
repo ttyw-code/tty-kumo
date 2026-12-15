@@ -23,10 +23,22 @@ const ChatList: React.FC = () => {
       )}
       <div className="flex flex-col gap-0.5">
         {chats.map((chat) => (
+          // 用 role=button + 键盘处理而非真 <button>：内部还要嵌一个「更多」按钮，
+          // 真 button 嵌套 button 是非法 HTML。
           <div
             key={chat.id}
+            role="button"
+            tabIndex={0}
+            aria-current={chat.id === activeChatId ? 'true' : undefined}
+            aria-label={`切换到会话：${chat.title}`}
             data-active={chat.id === activeChatId}
             onClick={() => void selectChat(chat.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                void selectChat(chat.id);
+              }
+            }}
             className="chat-item flex items-center shrink-0 gap-1 px-2 py-1.5 rounded-lg transition-colors"
           >
             <span className="flex-1 truncate text-sm whitespace-nowrap">
@@ -34,11 +46,10 @@ const ChatList: React.FC = () => {
             </span>
             <div className="chat-ellipsis shrink-0 p-1 opacity-0 rounded-md transition-opacity">
               <button
+                aria-label={`更多操作：${chat.title}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  const rect = (e.target as HTMLElement)
-                    .closest('button')!
-                    .getBoundingClientRect();
+                  const rect = e.currentTarget.getBoundingClientRect();
                   setMenu(
                     menu?.chatId === chat.id
                       ? null

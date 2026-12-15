@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Theme, initialTheme, applyTheme } from './theme-context';
+import { Theme, initialTheme, applyTheme, watchSystemTheme } from './theme-context';
 import {
   IPC,
   IPCChannelError,
@@ -443,3 +443,9 @@ export const useStore = create<Store>((set, get) => ({
     if (st?.runId) void channel().call<void>(IPC.abort, st.runId);
   },
 }));
+
+/**
+ * 系统深浅色变化且用户没有显式覆盖过时，把新主题投影到 store。
+ * 这是应用级状态，常驻监听，不跟着组件 unmount 停。
+ */
+watchSystemTheme((theme) => useStore.setState({ theme }));

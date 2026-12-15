@@ -23,6 +23,8 @@ const Header: React.FC<HeaderProps> = ({ onExit, onOpenConfig }) => {
   return (
     <div className="drag-region flex items-center gap-2 p-2 border-b border-separator">
       <button
+        aria-label={expanded ? '收起侧栏' : '展开侧栏'}
+        aria-expanded={expanded}
         onClick={toggleExpanded}
         className="p-1 hover:bg-default-soft hover:rounded-full hover:cursor-pointer"
       >
@@ -33,18 +35,21 @@ const Header: React.FC<HeaderProps> = ({ onExit, onOpenConfig }) => {
         <span className="text-xs text-muted">Updated Just now</span>
       </div>
       <button
+        aria-label="打开设置"
         onClick={onOpenConfig}
         className="p-1 hover:bg-default-soft hover:rounded-full hover:cursor-pointer"
       >
         <Settings size={18} />
       </button>
       <button
+        aria-label={theme === 'dark' ? '切换到浅色主题' : '切换到深色主题'}
         onClick={toggleTheme}
         className="p-1 hover:bg-default-soft hover:rounded-full hover:cursor-pointer"
       >
         {theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}
       </button>
       <button
+        aria-label="退出应用"
         onClick={onExit}
         className="ml-auto p-1 hover:bg-default-soft hover:rounded-full hover:cursor-pointer"
       >

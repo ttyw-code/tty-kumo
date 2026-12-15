@@ -80,7 +80,11 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ open, onOpenChange }) => {
                   />
                   <span>仅保存在本机，经系统安全存储加密</span>
                 </label>
-                {error && <p className="text-sm text-danger">{error}</p>}
+                {error && (
+                  <p role="alert" aria-live="assertive" className="text-sm text-danger">
+                    {error}
+                  </p>
+                )}
               </div>
             </Modal.Body>
             <Modal.Footer>

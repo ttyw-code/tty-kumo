@@ -37,6 +37,9 @@ const ToolConfirmModal: React.FC = () => {
           <Modal.Dialog className="bg-background text-foreground rounded-xl">
             <Modal.Header>需要你确认</Modal.Header>
             <Modal.Body>
+              {/* 强制显式选择：Esc / 点遮罩不会关闭（onOpenChange 空实现）。
+                  给用户一句说明，免得以为弹窗卡住了。 */}
+              <p className="text-xs text-muted">请选择「允许」或「拒绝」，此窗口不能通过 Esc 关闭。</p>
               {current && (
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start gap-2 p-3 rounded-lg bg-surface-secondary">

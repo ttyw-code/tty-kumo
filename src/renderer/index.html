@@ -1,8 +1,21 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
   <meta charset="UTF-8" />
+  <!-- 声明支持双主题：浏览器据此给原生 UI 与画布配色，避免首屏闪白 -->
+  <meta name="color-scheme" content="light dark" />
+  <!-- 紧跟 meta 的内联脚本，仅在首屏恢复用户选择（防 FOUC），不是模块、不加 defer -->
+  <script>
+    try {
+      var t = localStorage.getItem('theme');
+      if (t === 'dark' || t === 'light') {
+        document.querySelector('meta[name="color-scheme"]').content = t;
+        document.documentElement.classList.toggle('dark', t === 'dark');
+        document.documentElement.setAttribute('data-theme', t);
+      }
+    } catch (e) { /* 存储不可用时保持 light dark，跟随系统 */ }
+  </script>
   <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
   <meta http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:5175 ws://localhost:5175" />
@@ -12,7 +25,7 @@
 </head>
 
 <body>
-  <div id="root" class="w-full h-full bg-gray-100 "></div>
+  <div id="root" class="w-full h-full"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

@@ -80,6 +80,10 @@ src/
 
 构建注意：`common/ipc.ts` 被 main 与 preload 共享后会抽出 `out/src/main/chunk-ipc.mjs`，preload 用相对路径 require 它。`chunkFileNames` 已固定为 `chunk-[name].mjs` —— **别改回默认的内容 hash 命名**，配合 `emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob（死 chunk 会进安装包）。**若改成显式列文件必须带上 chunk**。
 
+## Browser Support
+
+**Electron 37（Chromium 138）是唯一目标。** Baseline Widely Available 特性直接用，不写 Safari / 旧版 fallback；Newly Available 特性需特性检测并有轻量降级才可用。改前端 UI 时先查 `modern-web-guidance` 指南（项目级 skill 在 `.workbuddy/skills/modern-web-guidance/`）。审计结果与已剔除的不适用项见 `docs/specs/modern-web-guidance-audit.md`。
+
 ## Testing
 
 `yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `src/renderer/src/test/setup.ts`). `yarn test:watch` for watch mode. There is no `typecheck` script — run `npx tsc --noEmit` directly; it must stay at 0 errors.

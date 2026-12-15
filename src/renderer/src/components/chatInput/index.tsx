@@ -24,10 +24,16 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        handleSend();
-      }
+      if (e.key !== 'Enter' || e.shiftKey) return;
+
+      // 输入法合成期（中文/日文/韩文选字）的 Enter 是「确认候选词」，不是发送。
+      // isComposing 是标准做法；keyCode===229 兜住个别浏览器的事件顺序问题。
+      // 见 guides/forms/ime-safe-enter-submit.md
+      const native = e.nativeEvent;
+      if (native.isComposing || native.keyCode === 229) return;
+
+      e.preventDefault();
+      handleSend();
     },
     [handleSend],
   );
@@ -45,6 +51,8 @@ const ChatInput: React.FC<ChatInputProps> = ({
         className="resize-none place-content-center"
       />
       <button
+        type="button"
+        aria-label="发送消息"
         onClick={handleSend}
         disabled={!content.trim() || disabled}
         className="p-2.5 rounded-xl bg-accent text-accent-foreground hover:opacity-80 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
