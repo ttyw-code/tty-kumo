@@ -5,6 +5,7 @@ import {
   LLMError,
   LLMToolCall,
 } from './provider';
+import { ensureProxyDispatcher } from './proxy';
 
 interface StreamToolCallPart {
   index: number;
@@ -29,6 +30,10 @@ export class OpenAIProvider implements ChatProvider {
   ) {}
 
   async *chat(req: ChatRequest): AsyncGenerator<LLMDelta> {
+    // 打包后的 exe 是双击启动的，拿不到 NODE_USE_ENV_PROXY 启动参数；
+    // 在首次请求前补装代理 dispatcher（幂等，未配代理时是 no-op）。
+    ensureProxyDispatcher();
+
     const { baseUrl, model, apiKey, signal, messages } = req;
     const firstTokenTimeoutMs = this.opts.firstTokenTimeoutMs ?? 30_000;
     const inactivityTimeoutMs = this.opts.inactivityTimeoutMs ?? 60_000;

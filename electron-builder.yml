@@ -9,6 +9,10 @@ files:
   - out/**/*
   - "!out/**/*.map"
   - package.json
+  # undici 是运行时依赖（主进程用它的 ProxyAgent 让 fetch 走系统代理），
+  # files 白名单会挡掉 node_modules，必须显式带上
+  - node_modules/undici/**
+  - "!node_modules/undici/**/*.md"
 extraResources:
   - from: build/icons
     to: build/icons

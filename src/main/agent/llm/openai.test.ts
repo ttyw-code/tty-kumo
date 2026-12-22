@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { OpenAIProvider } from './openai';
 import { LLMError } from './provider';
+import { ensureProxyDispatcher } from './proxy';
+
+vi.mock('./proxy', () => ({ ensureProxyDispatcher: vi.fn() }));
 
 function makeResponse(body: ReadableStream<Uint8Array>, status = 200) {
   return {
@@ -61,6 +64,17 @@ describe('OpenAIProvider SSE 解析', () => {
     expect(deltas).toEqual(['你', '好']);
     expect(finish).toBe('stop');
     expect(usage).toEqual({ inputTokens: 3, outputTokens: 2 });
+  });
+
+  it('发请求前确保代理 dispatcher 已安装（打包后无 NODE_USE_ENV_PROXY 的场景）', async () => {
+    vi.mocked(ensureProxyDispatcher).mockClear();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      makeResponse(sse(chunks([{ choices: [{ delta: {}, finish_reason: 'stop' }] }]))),
+    ));
+
+    for await (const _ of new OpenAIProvider().chat(req)) { /* drain */ }
+
+    expect(ensureProxyDispatcher).toHaveBeenCalledTimes(1);
   });
 
   it('[DONE] 正常结束', async () => {

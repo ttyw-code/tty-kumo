@@ -45,6 +45,7 @@ src/
 - `"type": "module"` 与 `.mjs` 主进程产物一致
 - `vite.main.config.ts` 有 `emptyOutDir: false`，让主/预加载/worker 三个入口及共享 chunk 共存；`sourcemap: true`，但打包 `files` 已排除 `out/**/*.map`
 - 构建/测试只用 **Vite 6**（`resolutions.vite` 钉住）。`vite-plugin-oxc` 已移除（deprecated），React 由 `@vitejs/plugin-react` 处理
+- `undici` 是**运行时依赖**（`agent/llm/proxy.ts` 用它让主进程 fetch 走系统代理），`vite.main.config.ts` external 含 `undici` 与 `node:module`，`electron-builder.yml` 的 files 显式带 `node_modules/undici/**` —— 改打包清单时别漏
 - 旧的 `build-esbuild.js` 是遗留脚本，实际构建走 Vite
 
 ### preload 与 chunk 的边界

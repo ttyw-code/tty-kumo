@@ -48,6 +48,8 @@ export default defineConfig({
         'node:stream',
         'node:assert',
         'node:buffer',
+        'node:module',
+        'undici',
       ],
       // 共享 chunk 用固定名。默认按内容 hash 命名（`ipc-BYeFxGKH.mjs`），
       // 配合 emptyOutDir:false 会不断累积死文件，而 electron-builder 用的是

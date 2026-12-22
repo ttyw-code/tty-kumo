@@ -42,7 +42,8 @@ tty-kumo 目前所有对话回复都是 mock 流式(20ms/字假数据)。用户�
 ### 模块与接口
 
 - **`agent/llm/provider.ts`** — Provider 接口:`chat(messages, token) → AsyncIterable<Delta>`。Delta 含 `text?`、`usage?`、`finishReason?`。流式 + 中止(CancellationToken + AbortController)。
-- **`agent/llm/openai.ts`** — OpenAI 兼容实现。零依赖:`fetch(url, {body: {stream:true}})` + ReadableStream 解析 SSE `data:` 行。**首 token 超时 + inactivity 超时**在此实现(provider 内部 setTimeout,不动 token 类)。
+- **`agent/llm/openai.ts`** — OpenAI 兼容实现。`fetch(url, {body: {stream:true}})` + ReadableStream 解析 SSE `data:` 行。**首 token 超时 + inactivity 超时**在此实现(provider 内部 setTimeout,不动 token 类)。每次 `chat()` 入口调用 `ensureProxyDispatcher()` 保证代理可用。
+- **`agent/llm/proxy.ts`** — 运行时代理适配。Electron 主进程的全局 fetch 是 Node undici,不读系统代理/环境变量;Node 22.21+ 的 `NODE_USE_ENV_PROXY=1` 又必须在进程启动前设置,双击启动的打包 exe 拿不到。故在首次请求前用 undici 的 `ProxyAgent` + `setGlobalDispatcher` 补装。幂等、无代理变量时 no-op、加载失败静默降级。详见下方「代理适配」。
 - **`agent/llm/mock.ts`** — mock 收敛于此,dev-only。生产路径不 import。
 - **`agent/config.ts`** — Config Store。safeStorage 加密 key 存 lowdb KV(`app.whenReady()` 后调用,main.ts:22 已满足)。baseUrl 校验 http(s) URL。配置热更新语义:运行中 run 用旧快照,新 run 用新配置。
 - **`agent/tools/types.ts`** — **阶段 1 就立**(架构报告偏差修正):Tool 契约 `name/description/inputSchema/execute 签名`,空实现,阶段 3 填充。这是 ToolRegistry 的边界。
@@ -88,6 +89,25 @@ tty-kumo 目前所有对话回复都是 mock 流式(20ms/字假数据)。用户�
 - markdown/代码块渲染(P1-6,单独排)
 - UI 死按钮清理、演示文案移除(P1-7,独立小任务)
 - 多窗口/多面板
+
+## 代理适配（打包后真实调用的必要补丁）
+
+**症状**：应用内配好 baseUrl/model/key 后，打包版双击启动总是「网络请求失败: fetch failed」；dev（`yarn dev`）里却正常。
+
+**根因**：Electron 主进程的全局 `fetch` 用的是 Node undici，它**不读** `HTTPS_PROXY` 环境变量，也不读系统代理设置。dev 脚本里带了 `NODE_USE_ENV_PROXY=1`（Node ≥22.21 支持，让 undici 读 env），但那是**进程启动参数**——打包后的 exe 是用户直接双击启动的，拿不到，于是直连 DNS 失败（`EAI_AGAIN`）。
+
+**修法**（`agent/llm/proxy.ts`）：在 `OpenAIProvider.chat()` 入口调用 `ensureProxyDispatcher()`：
+- 有 `NODE_USE_ENV_PROXY=1` 时不插手（Node 原生已处理）
+- 有 `HTTPS_PROXY`/`HTTP_PROXY` 时用 `undici.ProxyAgent` 装全局 dispatcher
+- 无代理变量时 no-op；undici 加载失败时静默降级直连
+- 幂等：只装一次
+
+**打包约束**：
+- `undici` 提升为顶层 `dependencies`（`^7.19.0`，pattern 已在 yarn.lock）
+- `vite.main.config.ts` 的 external 加 `node:module` 与 `undici`（前者漏了会被当浏览器模块 external 掉，`createRequire` 丢失）
+- `electron-builder.yml` 的 `files` 白名单显式带 `node_modules/undici/**`（否则 asar 里没有，运行时 require 失败）
+
+**验证回路**（诊断时用打包 exe 本身跑，假 key 不含真实凭据）：无 `NODE_USE_ENV_PROXY` 裸跑 → `EAI_AGAIN`；加开关或装 dispatcher → HTTP 401（智谱中文报错），证明链路通。打包后确认 asar 含 undici（140 条目），模拟打包布局从 `out/src/main/` require 成功。
 
 ## Further Notes
 
