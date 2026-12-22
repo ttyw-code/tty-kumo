@@ -7,7 +7,7 @@ Electron + Vite + React + TypeScript desktop app.
 ## Commands
 
 ```bash
-yarn dev              # concurrent main build (watch) + renderer dev server + electron
+yarn dev              # concurrent main build (watch，含 Electron 热重启) + renderer dev server
 yarn build            # build:main then build:renderer
 yarn build:main       # vite build --config vite.main.config.ts
 yarn build:renderer   # vite build (renderer)
@@ -58,8 +58,9 @@ src/
 
 ## Dev workflow gotchas
 
-- `wait-on` blocks until `out/src/main/main.mjs`, `out/src/main/preload.mjs`, AND `tcp:127.0.0.1:5175` are ready
-- `nodemon` watches `out/src/main` with `--ext mjs` and restarts electron when products change（改回 `--ext cjs` 会导致主进程改动不触发重启）
+- 开发热重启由 `src/main/dev/restart-electron-plugin.ts` 的 `closeBundle` 钩子负责：`vite build --watch` 每次重建完成后直接 kill/spawn Electron，**不再用 nodemon + wait-on**（两个依赖已从 package.json 移除）
+- 插件处理三个竞态：等旧进程 exit 再 spawn（避开单实例锁）、首次启动等 `tcp:127.0.0.1:5175` 就绪、进程退出时清理子进程
+- `dev:main` 必须带 `TTY_DEV=1`，否则插件不启用（生产构建不会误启动 Electron）
 - `VITE_DEV_SERVER_URL=http://localhost:5175` is set by `dev:electron` — main process reads this to load from dev server vs file
 - **Preload path**: resolved from `out/src/main/preload.mjs` in both dev and packaged
 - CSP headers in `renderer/index.html` allow `localhost:5175` connections; update if port changes

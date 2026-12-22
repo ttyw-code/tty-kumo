@@ -16,10 +16,9 @@
     "build": "yarn build:main && yarn build:renderer",
     "start": "electron .",
     "prestart": "yarn build",
-    "dev:main": "vite build --config vite.main.config.ts --watch",
+    "dev:main": "cross-env TTY_DEV=1 vite build --config vite.main.config.ts --watch",
     "dev:renderer": "vite",
-    "dev:electron": "wait-on file:out/src/main/main.mjs file:out/src/main/preload.mjs tcp:127.0.0.1:5175 && nodemon --watch out/src/main --ext mjs --exec \"cross-env NODE_NO_WARNINGS=1 NODE_USE_ENV_PROXY=1 VITE_DEV_SERVER_URL=http://localhost:5175 electron .\"",
-    "dev": "concurrently -k \"cross-env NODE_NO_WARNINGS=1 yarn dev:main\" \"cross-env NODE_NO_WARNINGS=1 yarn dev:renderer\" \"yarn dev:electron\"",
+    "dev": "concurrently -k \"cross-env NODE_NO_WARNINGS=1 yarn dev:main\" \"cross-env NODE_NO_WARNINGS=1 yarn dev:renderer\"",
     "pack:win": "yarn build && electron-builder --win",
     "pack:nsis": "yarn build && electron-builder --win nsis",
     "pack:msi": "yarn build && electron-builder --win msi",
@@ -51,7 +50,6 @@
     "happy-dom": "^20.10.6",
     "lowdb": "^7.0.1",
     "lucide-react": "^0.562.0",
-    "nodemon": "^3.1.10",
     "postcss": "^8.5.6",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
@@ -60,7 +58,6 @@
     "vite": "^6.0.0",
     "vite-plugin-inspect": "^11.3.3",
     "vitest": "^4.1.10",
-    "wait-on": "^7.2.0",
     "zustand": "^5.0.14"
   },
   "dependencies": {

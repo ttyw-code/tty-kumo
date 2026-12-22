@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite';
 import path from 'path';
+import { devRestartPlugin } from './src/main/dev/restart-electron-plugin';
 
 export default defineConfig({
+  // 开发期由 closeBundle 钩子直接 spawn/kill Electron，替代 nodemon + wait-on
+  plugins: [devRestartPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

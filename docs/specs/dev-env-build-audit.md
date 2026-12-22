@@ -8,7 +8,7 @@
 ## 修复状态（2026-12-15，按建议顺序）
 
 1. ✅ CI 恢复：`.github/workflows/electron-build.yml`，Node 22（`.nvmrc`）、`yarn install --frozen-lockfile` → `yarn typecheck` → `yarn test` → `yarn build`；Windows 额外 `npx electron-builder --win --publish=never`
-2. ✅ `dev:electron` 改为 `nodemon --ext mjs`
+2. ✅ 热重启机制两步到位：先把 `dev:electron` 的 `--ext cjs` 改成 `--ext mjs`；2026-12-22 进一步**彻底去掉 nodemon + wait-on**，改由 `src/main/dev/restart-electron-plugin.ts` 的 `closeBundle` 钩子直接 kill/spawn Electron（见「热重启改造」）
 3. ✅ 统一 yarn 1.22：`packageManager`、`engines`（`^20.19.0 || >=22.12.0`）、`.nvmrc`（22）、删除 `pnpm` 字段、README 全面改 yarn
 4. ✅ `prestart: yarn build`
 5. ✅ `clean` 改为 `node -e "require('fs').rmSync('out',{recursive:true,force:true})"`
@@ -20,6 +20,20 @@
 11. ✅ 删除 `tailwind.config.ts`、移除 `autoprefixer`；`vite.main.config.ts` 去 `mode` 残留、`target: node22`；`electron-builder.yml` 排除 `out/**/*.map`；`vite.config.ts` host 改 `127.0.0.1`、`inspect` 仅 serve；`index.html` title 改 `tty-kumo`；`vitest.config.ts` 用 `configDefaults.exclude`
 
 验证：`yarn typecheck` 0 错误；`yarn test` 15 文件 / 182 测试全绿（不再出现 esbuild/oxc 警告）；`yarn clean && yarn build` 通过；`yarn install --frozen-lockfile` 解析阶段通过。
+
+## 热重启改造（2026-12-22，替代 nodemon）
+
+原链路是三段式：`vite --watch`（src → out）→ `nodemon` 轮询 out → 重启 Electron，外加 `wait-on` 等文件就绪、`concurrently` 协调三个进程。问题：轮询延迟、多进程编排、preload 改动也全量重启、`--ext` 漏改就静默失效。
+
+新链路：在 `vite.main.config.ts` 里挂 `devRestartPlugin()`（`src/main/dev/restart-electron-plugin.ts`），在 `closeBundle` 钩子里直接 spawn/kill Electron。`dev:main` 带 `TTY_DEV=1` 标识，生产构建不受影响。
+
+插件处理的三个竞态：
+
+1. **单实例锁** —— 应用有 `requestSingleInstanceLock()`，旧进程没退干净时新进程会直接退出。先 kill 旧进程并等 `exit` 事件（3 秒兜底）再 spawn。
+2. **dev server 就绪** —— 首次启动前等 `tcp:127.0.0.1:5175`，避免 `loadURL` 连到还没起来的 Vite。
+3. **孤儿进程** —— 注册 `exit`/`SIGINT`/`SIGTERM` 清理，用户 Ctrl+C 时不会留下 Electron 子进程。
+
+收益：依赖从 package.json 移除 `nodemon` 和 `wait-on`；`dev` 从 3 个进程减到 2 个；产物由 vite 保证写完，不需要轮询。主进程代码仍无法真正 HMR（Node 模块缓存），任何方案都得重启；preload 的「只 reload 页面」暂未实现，是后续可选优化。
 
 ## 总评
 

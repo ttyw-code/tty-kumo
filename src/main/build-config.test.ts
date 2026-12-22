@@ -42,6 +42,24 @@ describe('主进程构建形态', () => {
     expect(pkg.scripts['dev:main']).toBeTruthy();
   });
 
+  it('开发热重启由 Vite 插件负责，不再用 nodemon / wait-on', () => {
+    const pkg = readPackage();
+    expect(pkg.scripts['dev:main']).toContain('TTY_DEV=1');
+    expect(pkg.scripts.dev).not.toMatch(/nodemon|wait-on|dev:electron/);
+    expect(pkg.scripts['dev:electron']).toBeUndefined();
+
+    const config = readFileSync(join(root, 'vite.main.config.ts'), 'utf8');
+    expect(config).toContain('devRestartPlugin');
+    expect(config).toContain('plugins:');
+
+    const plugin = readFileSync(
+      join(root, 'src/main/dev/restart-electron-plugin.ts'),
+      'utf8',
+    );
+    expect(plugin).toContain('closeBundle');
+    expect(plugin).toContain("process.env.TTY_DEV === '1'");
+  });
+
   it('preload 产物引用的相对文件真实存在', () => {
     const candidates = ['out/src/main/preload.mjs', 'out/src/main/preload.cjs'];
     const file = candidates.map((f) => join(root, f)).find(existsSync);
