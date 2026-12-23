@@ -47,7 +47,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         onKeyDown={handleKeyDown}
         disabled={disabled}
         fullWidth
-        rows={3}
+        rows={2}
         className="resize-none place-content-center"
       />
       <button
@@ -55,9 +55,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
         aria-label="发送消息"
         onClick={handleSend}
         disabled={!content.trim() || disabled}
-        className="p-2.5 rounded-xl bg-accent text-accent-foreground hover:opacity-80 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
+        className="p-2.5 rounded-xl bg-accent text-accent-foreground hover:opacity-80 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
       >
-        <Send size={18} />
+        <Send size={12} />
       </button>
     </div>
   );
