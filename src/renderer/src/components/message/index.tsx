@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@heroui/react';
 import { ArrowDown, Square } from 'lucide-react';
 import { useStore } from '@/renderer/src/store';
+import MarkdownView from './MarkdownView';
 
 const Message: React.FC = () => {
   const activeChatId = useStore((s) => s.activeChatId);
@@ -71,14 +72,22 @@ const Message: React.FC = () => {
                 className={`flex [content-visibility:auto] [contain-intrinsic-size:auto_80px] ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[80%] rounded-xl px-3 py-2 whitespace-pre-wrap wrap-break-word text-sm ${
+                  className={`max-w-[80%] rounded-xl px-3 py-2 wrap-break-word text-sm ${
                     msg.role === 'user'
                       ? 'bg-accent text-accent-foreground'
                       : 'bg-surface-secondary text-foreground'
                   }`}
                 >
-                  {msg.content ||
-                    (msg.role === 'assistant' && !msg.error && !msg.stopped ? '\u200b' : '')}
+                  {msg.role === 'assistant' ? (
+                    <MarkdownView
+                      content={
+                        msg.content ||
+                        (!msg.error && !msg.stopped ? '\u200b' : '')
+                      }
+                    />
+                  ) : (
+                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                  )}
                   {msg.id === streamingId && (
                     <span className="inline-block w-2 h-4 ml-0.5 align-text-bottom bg-foreground/60 animate-pulse" />
                   )}
