@@ -134,10 +134,15 @@ function renderBlock(block: Block, idx: number): React.ReactNode {
       );
 
     case 'paragraph':
+      // <p> 内只允许 phrasing content，不能嵌 <div>（会触发 React 嵌套校验错误）。
+      // 多行用 <br /> 分隔，保持语义合法。
       return (
-        <p key={key} className="my-1.5 flex flex-col gap-0.5">
+        <p key={key} className="my-1.5">
           {block.lines.map((line, li) => (
-            <div key={li}>{renderInline(line, `${key}p${li}`)}</div>
+            <React.Fragment key={li}>
+              {li > 0 && <br />}
+              {renderInline(line, `${key}p${li}`)}
+            </React.Fragment>
           ))}
         </p>
       );

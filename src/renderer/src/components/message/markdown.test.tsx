@@ -71,8 +71,16 @@ describe('MarkdownView 渲染与安全', () => {
   });
 
   it('纯文本按段落正常显示，不丢内容', () => {
-    render(<MarkdownView content={'第一行\n第二行'} />);
-    expect(screen.getByText('第一行')).toBeInTheDocument();
-    expect(screen.getByText('第二行')).toBeInTheDocument();
+    const { container } = render(<MarkdownView content={'第一行\n第二行'} />);
+    expect(container.querySelector('p')).toHaveTextContent('第一行');
+    expect(container.querySelector('p')).toHaveTextContent('第二行');
+  });
+
+  it('多行段落不在 <p> 内嵌 <div>（HTML 嵌套合法，无 React 校验错误）', () => {
+    const { container } = render(<MarkdownView content={'第一行\n第二行'} />);
+    const p = container.querySelector('p');
+    expect(p).not.toBeNull();
+    expect(p?.querySelector('div')).toBeNull();
+    expect(p?.querySelector('br')).not.toBeNull();
   });
 });
