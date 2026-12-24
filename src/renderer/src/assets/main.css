@@ -21,6 +21,17 @@
   }
 }
 
+/*
+ * 全局隐藏拼写/语法检查的红色波浪线：URL、模型名、key 等非词典文本
+ * 不该被标红（见 guides/forms/forms.md 与 guides/visual-design/dark-mode.md）。
+ * 真正关闭检查靠 webPreferences.spellcheck=false 与元素 spellCheck=false，
+ * 这里作为视觉兜底，防止个别控件仍画出下划线。
+ */
+::spelling-error,
+::grammar-error {
+  text-decoration: none;
+}
+
 html,
 body {
   height: 100%;

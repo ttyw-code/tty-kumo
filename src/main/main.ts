@@ -168,6 +168,8 @@ class Application {
         preload: preloadPath,
         nodeIntegration: true,
         contextIsolation: true,
+        // 全局关闭拼写检查：URL / 模型名 / key 等非词典文本不该出现红色波浪线
+        spellcheck: false,
       },
     });
 

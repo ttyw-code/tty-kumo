@@ -72,6 +72,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
           onKeyDown={handleKeyDown}
           disabled={disabled}
           rows={2}
+          spellCheck={false}
           aria-label="消息输入"
           className="w-full resize-none bg-transparent outline-none text-sm text-foreground placeholder:text-muted leading-relaxed max-h-48"
         />
