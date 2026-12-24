@@ -38,6 +38,25 @@ src/
 - **Tool safety**: 工具执行统一走 `DefaultToolRegistry.execute`，三层防护（`Tool.validate` 硬拦截 → `risk: 'confirm'` 弹窗放行 → 输出截断）。策略见 `docs/specs/tool-safety-guard.md`
 - **Path alias**: `@/` → `src/` (configured in both `tsconfig.json` paths and Vite resolve aliases)
 
+## Coding conventions
+
+- **先接口后类**：新增一个类之前，必须先定义它的 TypeScript `interface`，并用**中文注释逐一描述接口中每个方法的用途**；类再 `implements` 该接口。目的：先定契约、便于替换实现与写测试替身，也让方法职责一目了然。命名可沿用现有 `IXxx` 风格（如 `IDBPersister`、`ISessionStore`）。示例：
+
+  ```ts
+  /** 会话真相源，负责聊天与消息的持久化 */
+  interface ISessionStore {
+    /** 按 chatId 读取会话及其消息，不存在时返回 undefined */
+    load(chatId: string): Promise<Session | undefined>;
+    /** 追加一条消息并更新索引 */
+    appendMessage(chatId: string, msg: StoredMessage): Promise<void>;
+  }
+
+  class SessionStore implements ISessionStore {
+    async load(chatId: string) { /* ... */ }
+    async appendMessage(chatId: string, msg: StoredMessage) { /* ... */ }
+  }
+  ```
+
 ## Build details
 
 - 主进程产物是 **ESM**（`.mjs`），输出到 `out/src/main/`：`main.mjs`、`preload.mjs`、`worker.mjs`，以及公共 chunk `chunk-ipc.mjs`
