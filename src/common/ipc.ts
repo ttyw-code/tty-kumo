@@ -64,7 +64,6 @@ export interface AgentConfig {
   baseUrl: string;
   model: string;
   hasKey: boolean;
-  mock?: boolean;
 }
 
 /**

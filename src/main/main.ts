@@ -10,7 +10,6 @@ import { createTray } from '@/main/tray';
 import { registerAgentIpc, type AgentIpcHandle } from '@/main/agent/ipc';
 import { AgentConfigStore } from '@/main/agent/config';
 import { OpenAIProvider } from '@/main/agent/llm/openai';
-import { MockProvider } from '@/main/agent/llm/mock';
 import { DefaultToolRegistry } from '@/main/agent/tools/registry';
 import { nowTool } from '@/main/agent/tools/now';
 import { readFileTool, writeFileTool, listDirTool } from '@/main/agent/tools/fs';
@@ -36,11 +35,11 @@ class Application {
     }
     Menu.setApplicationMenu(null);  //在onReady前触发
     app.disableHardwareAcceleration();
-    this.registerListeners();
+    this.registerAppListeners();
     app.whenReady().then(() => this.init());
   }
 
-  private registerListeners(): void {
+  private registerAppListeners(): void {
     app.on('will-quit', () => {
       abortAllRuns();
       this.db?.close();
@@ -63,7 +62,7 @@ class Application {
 
   private async init(): Promise<void> {
     try {
-      await this.initApp();
+      await this.initBasicUtils();
       this.createWindow();
       this.createTray();
     } catch (error) {
@@ -75,7 +74,7 @@ class Application {
     }
   }
 
-  private async initApp(): Promise<void> {
+  private async initBasicUtils(): Promise<void> {
     const dbPath = path.join(app.getPath('userData'), 'mydb');
     fs.mkdirSync(dbPath, { recursive: true });
 
@@ -112,7 +111,7 @@ class Application {
       for (const tool of createCalendarTools(this.db)) tools.register(tool);
       this.agentIpc = registerAgentIpc({
         configStore: new AgentConfigStore(this.db),
-        createProvider: () => (process.env.TTY_MOCK === '1' ? new MockProvider() : new OpenAIProvider()),
+        createProvider: () => new OpenAIProvider(),
         tools,
         sessions,
       });

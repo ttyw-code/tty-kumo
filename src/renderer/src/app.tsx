@@ -58,9 +58,9 @@ const App: React.FC = () => {
       });
   }, []);
 
-  // 首次打开未配置 → 弹配置引导（mock 模式无需配置，跳过）
+  // 首次打开未配置 → 弹配置引导
   useEffect(() => {
-    if (config && !config.mock && (!config.baseUrl || !config.hasKey)) {
+    if (config && (!config.baseUrl || !config.hasKey)) {
       setConfigOpen(true);
     }
   }, [config]);

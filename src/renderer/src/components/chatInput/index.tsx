@@ -25,7 +25,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
 }) => {
   const [content, setContent] = useState('');
   const config = useStore((s) => s.config);
-  const modelLabel = config?.mock ? 'Mock' : config?.model || '未配置模型';
+  const modelLabel = config?.model || '未配置模型';
 
   const handleSend = useCallback(() => {
     const trimmed = content.trim();
