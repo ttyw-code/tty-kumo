@@ -42,7 +42,12 @@ const Message: React.FC = () => {
   const scrollToBottom = useCallback(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+    // 尊重 prefers-reduced-motion（见 guides/ui-behaviors/motion.md）
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    scroller.scrollTo({
+      top: scroller.scrollHeight,
+      behavior: reduceMotion ? 'auto' : 'smooth',
+    });
   }, []);
 
   // 按钮随滚动隐藏时，避免焦点掉回 body（指南第 4 步）：把焦点移回滚动容器
@@ -140,7 +145,7 @@ const Message: React.FC = () => {
           isIconOnly
           aria-label="回到底部"
           onPress={scrollToBottom}
-          className={`shadow-md transition-[opacity,translate] duration-200 ${
+          className={`shadow-md transition-[opacity,translate] duration-200 motion-reduce:transition-none ${
             showBackToBottom && list.length > 0
               ? 'visible opacity-100 translate-y-0'
               : 'invisible opacity-0 translate-y-2'

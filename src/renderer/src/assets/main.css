@@ -108,7 +108,8 @@ body {
   background-color: var(--default);
 }
 
-.chat-item:hover .chat-ellipsis {
+.chat-item:hover .chat-ellipsis,
+.chat-item:focus-within .chat-ellipsis {
   opacity: 1;
 }
 

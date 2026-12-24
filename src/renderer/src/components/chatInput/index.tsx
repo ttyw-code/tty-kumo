@@ -58,7 +58,9 @@ const ChatInput: React.FC<ChatInputProps> = ({
     [handleSend],
   );
 
-  const placeholderButton = 'text-muted hover:text-foreground transition-colors cursor-pointer';
+  // 图标按钮点击区至少 24x24（WCAG 2.5.8），焦点用 :focus-visible 轮廓
+  const placeholderButton =
+    'inline-flex items-center justify-center min-w-6 min-h-6 rounded-md text-muted hover:text-foreground transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent';
 
   return (
     <div className="px-4 pb-4 pt-1">
@@ -91,7 +93,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               aria-label="权限模式"
               title="权限模式（待实现）"
               onClick={() => console.log(`${PLACEHOLDER_TAG} 权限模式：待实现`)}
-              className={`flex items-center gap-1 text-xs ${placeholderButton}`}
+              className={`gap-1 text-xs ${placeholderButton}`}
             >
               <ShieldCheck size={15} />
               默认权限
@@ -106,7 +108,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               aria-label="切换模型"
               title="切换模型（待实现）"
               onClick={() => console.log(`${PLACEHOLDER_TAG} 切换模型：待实现，当前 ${modelLabel}`)}
-              className={`flex items-center gap-1 text-xs ${placeholderButton}`}
+              className={`gap-1 text-xs ${placeholderButton}`}
             >
               {modelLabel}
               <ChevronDown size={13} />
