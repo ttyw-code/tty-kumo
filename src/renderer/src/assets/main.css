@@ -71,6 +71,29 @@ body {
   }
 }
 
+/*
+ * 问答窗口滚动条：用标准 scrollbar-color / scrollbar-width 定制，
+ * 跟随 color-scheme 的明暗切换（见 guides/visual-design/
+ * customize-scrollbar-color-and-thickness.md 与
+ * adapt-scrollbar-to-contrast-preferences.md）。
+ * thumb 对 track/容器背景至少 3:1（WCAG 1.4.11）。
+ * 不对 scrollbar-color 做 transition —— WebKit 会闪烁。
+ */
+.chat-scroller {
+  --scrollbar-thumb: light-dark(#a1a1aa, #4b4b52);
+  --scrollbar-track: light-dark(#f4f4f5, #0b0b0d);
+
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@media (prefers-contrast: more) {
+  .chat-scroller {
+    --scrollbar-thumb: light-dark(#000000, #ffffff);
+    --scrollbar-track: light-dark(#ffffff, #000000);
+  }
+}
+
 .chat-item {
   cursor: pointer;
   border-left: 2px solid transparent;
