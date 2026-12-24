@@ -61,7 +61,8 @@ src/
 - 开发热重启由 `src/main/dev/restart-electron-plugin.ts` 的 `closeBundle` 钩子负责：`vite build --watch` 每次重建完成后直接 kill/spawn Electron，**不再用 nodemon + wait-on**（两个依赖已从 package.json 移除）
 - 插件处理三个竞态：等旧进程 exit 再 spawn（避开单实例锁）、首次启动等 `tcp:127.0.0.1:5175` 就绪、进程退出时清理子进程
 - `dev:main` 必须带 `TTY_DEV=1`，否则插件不启用（生产构建不会误启动 Electron）
-- `VITE_DEV_SERVER_URL=http://localhost:5175` is set by `dev:electron` — main process reads this to load from dev server vs file
+- `VITE_DEV_SERVER_URL=http://localhost:5175` is set by the restart plugin — main process reads this to load from dev server vs file
+- dev 下自动 `openDevTools()`，会刷出 Electron 上游无害的 `Autofill.enable` / `Autofill.setAddresses` -32601 日志（electron#41614/#46868）；设 `TTY_DEVTOOLS=0 yarn dev` 可关闭自动打开、清净 console，需调前端时按 F12 手动开
 - **Preload path**: resolved from `out/src/main/preload.mjs` in both dev and packaged
 - CSP headers in `renderer/index.html` allow `localhost:5175` connections; update if port changes
 - Build order matters: `build:main` must complete before `build:renderer` in `yarn build` / `yarn start` (and `dev:electron` depends on main files existing)

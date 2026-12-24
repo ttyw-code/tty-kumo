@@ -206,7 +206,12 @@ class Application {
         e.preventDefault();
       });
       win.loadURL(devUrl);
-      win.webContents.openDevTools();
+      // DevTools 前端会请求 Electron 未实现的 Autofill CDP 方法，在 terminal
+      // 刷出无害的 -32601 日志（electron#41614 / #46868）。设 TTY_DEVTOOLS=0
+      // 可关闭自动打开，需要干净 console 时用 `TTY_DEVTOOLS=0 yarn dev`。
+      if (process.env.TTY_DEVTOOLS !== '0') {
+        win.webContents.openDevTools();
+      }
     } else {
       win.loadFile('out/renderer/index.html');
     }
