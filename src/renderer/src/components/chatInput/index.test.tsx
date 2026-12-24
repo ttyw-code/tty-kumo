@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ChatInput from './index';
+import { useStore } from '@/renderer/src/store';
 
 function renderInput(onSend = vi.fn()) {
   render(<ChatInput onSend={onSend} />);
@@ -65,5 +66,20 @@ describe('ChatInput 的 IME 安全提交', () => {
     fireEvent.click(screen.getByRole('button'));
 
     expect(onSend).toHaveBeenCalledWith('直接点按钮');
+  });
+});
+
+describe('ChatInput 视觉占位', () => {
+  it('工具栏占位元素不冒充按钮，只有一个真实发送按钮', () => {
+    renderInput();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: '发送消息' })).toBeInTheDocument();
+  });
+
+  it('按当前配置显示模型名', () => {
+    useStore.setState({ config: { baseUrl: 'https://x', model: 'glm-4.7', hasKey: true } });
+    renderInput();
+    expect(screen.getByText(/glm-4\.7/)).toBeInTheDocument();
+    useStore.setState({ config: null });
   });
 });
