@@ -8,13 +8,15 @@ interface ChatInputProps {
   disabled?: boolean;
 }
 
+/** 占位日志统一前缀，后续补真实逻辑时便于全局清理 */
+const PLACEHOLDER_TAG = '[ChatInput:placeholder]';
+
 /**
  * 视觉对齐设计稿：圆角卡片 + 上方输入区 + 下方工具栏。
  *
- * 工具栏里 `+`、`默认权限`、`麦克风` 以及模型名目前是**视觉占位**
- * （用 span 呈现，不冒充可点击按钮）：@ 引用、/ 技能、权限模式、
- * 语音输入等功能尚未实现，后续补功能时再把它们升级为真实控件。
- * 当前唯一真实交互是输入框与发送按钮，保留 IME 安全提交。
+ * 工具栏各控件目前是**可点击的 UI 占位**：点击只打印日志，暂无真实逻辑，
+ * 后续按占位逐个替换（加附件 / 权限模式 / 模型切换 / 语音输入 / 斜杠技能）。
+ * 输入框与发送按钮是真实交互，保留 IME 安全提交。
  */
 const ChatInput: React.FC<ChatInputProps> = ({
   onSend,
@@ -32,6 +34,14 @@ const ChatInput: React.FC<ChatInputProps> = ({
     setContent('');
   }, [content, disabled, onSend]);
 
+  const handleChange = useCallback((value: string) => {
+    // 输入 `/` 作为斜杠技能/指令的占位入口（见占位文案「/ 调用技能与指令」）
+    if (value === '/' || (value.startsWith('/') && !content.startsWith('/'))) {
+      console.log(`${PLACEHOLDER_TAG} 斜杠技能/指令：待实现`);
+    }
+    setContent(value);
+  }, [content]);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key !== 'Enter' || e.shiftKey) return;
@@ -48,13 +58,15 @@ const ChatInput: React.FC<ChatInputProps> = ({
     [handleSend],
   );
 
+  const placeholderButton = 'text-muted hover:text-foreground transition-colors cursor-pointer';
+
   return (
     <div className="px-4 pb-4 pt-1">
       <div className="rounded-2xl border border-separator bg-surface-secondary px-3 pt-3 pb-2.5 shadow-sm transition-colors focus-within:border-foreground/30">
         <textarea
           placeholder={placeholder}
           value={content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
           rows={2}
@@ -63,25 +75,51 @@ const ChatInput: React.FC<ChatInputProps> = ({
         />
 
         <div className="flex items-center justify-between mt-1">
-          {/* 左侧视觉占位：加附件 / 权限模式（功能待补） */}
-          <div className="flex items-center gap-3 text-muted" aria-hidden="true">
-            <Plus size={18} />
-            <span className="flex items-center gap-1 text-xs">
+          {/* 左侧：加附件 / 权限模式（可点击占位） */}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="添加附件"
+              title="添加附件（待实现）"
+              onClick={() => console.log(`${PLACEHOLDER_TAG} 添加附件：待实现`)}
+              className={placeholderButton}
+            >
+              <Plus size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="权限模式"
+              title="权限模式（待实现）"
+              onClick={() => console.log(`${PLACEHOLDER_TAG} 权限模式：待实现`)}
+              className={`flex items-center gap-1 text-xs ${placeholderButton}`}
+            >
               <ShieldCheck size={15} />
               默认权限
               <ChevronDown size={13} />
-            </span>
+            </button>
           </div>
 
-          {/* 右侧：模型名 + 麦克风（视觉占位）与真实发送按钮 */}
+          {/* 右侧：模型名 + 麦克风（可点击占位）与真实发送按钮 */}
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1 text-xs text-muted" aria-hidden="true">
+            <button
+              type="button"
+              aria-label="切换模型"
+              title="切换模型（待实现）"
+              onClick={() => console.log(`${PLACEHOLDER_TAG} 切换模型：待实现，当前 ${modelLabel}`)}
+              className={`flex items-center gap-1 text-xs ${placeholderButton}`}
+            >
               {modelLabel}
               <ChevronDown size={13} />
-            </span>
-            <span className="text-muted" aria-hidden="true">
+            </button>
+            <button
+              type="button"
+              aria-label="语音输入"
+              title="语音输入（待实现）"
+              onClick={() => console.log(`${PLACEHOLDER_TAG} 语音输入：待实现`)}
+              className={placeholderButton}
+            >
               <Mic size={16} />
-            </span>
+            </button>
             <button
               type="button"
               aria-label="发送消息"

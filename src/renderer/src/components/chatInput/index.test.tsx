@@ -63,23 +63,50 @@ describe('ChatInput 的 IME 安全提交', () => {
     const { onSend, textarea } = renderInput();
     fireEvent.change(textarea, { target: { value: '直接点按钮' } });
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: '发送消息' }));
 
     expect(onSend).toHaveBeenCalledWith('直接点按钮');
   });
 });
 
-describe('ChatInput 视觉占位', () => {
-  it('工具栏占位元素不冒充按钮，只有一个真实发送按钮', () => {
+describe('ChatInput 工具栏占位按钮', () => {
+  it('各占位控件都是可点击按钮，点击打印占位日志', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     renderInput();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: '发送消息' })).toBeInTheDocument();
+
+    const cases: Array<[string, string]> = [
+      ['添加附件', '添加附件'],
+      ['权限模式', '权限模式'],
+      ['切换模型', '切换模型'],
+      ['语音输入', '语音输入'],
+    ];
+    for (const [label, keyword] of cases) {
+      log.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: label }));
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(log.mock.calls[0][0]).toContain('[ChatInput:placeholder]');
+      expect(log.mock.calls[0][0]).toContain(keyword);
+    }
+    log.mockRestore();
+  });
+
+  it('输入斜杠命令时打印占位日志，且仍正常输入', () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { textarea } = renderInput();
+
+    fireEvent.change(textarea, { target: { value: '/' } });
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toContain('[ChatInput:placeholder]');
+    expect(log.mock.calls[0][0]).toContain('斜杠');
+    expect(textarea).toHaveValue('/');
+    log.mockRestore();
   });
 
   it('按当前配置显示模型名', () => {
     useStore.setState({ config: { baseUrl: 'https://x', model: 'glm-4.7', hasKey: true } });
     renderInput();
-    expect(screen.getByText(/glm-4\.7/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '切换模型' })).toHaveTextContent('glm-4.7');
     useStore.setState({ config: null });
   });
 });
