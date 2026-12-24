@@ -110,6 +110,23 @@ describe('Message 回到底部按钮', () => {
     expect(document.activeElement).toBe(scroller);
   });
 
+  it('空会话发出的第一条消息后，observer 仍能挂到 sentinel 上', () => {
+    // 模拟应用启动：空会话（此时 sentinel 不渲染）
+    useStore.setState({ activeChatId: 'chat-1', messagesByChat: { 'chat-1': [] }, streamingByChat: {} });
+    const { rerender } = render(<Message />);
+    expect(io.observe).not.toHaveBeenCalled();
+
+    // 发第一条消息：activeChatId 不变，但 sentinel 现在出现了
+    act(() => {
+      seedMessages();
+    });
+    rerender(<Message />);
+
+    expect(io.observe).toHaveBeenCalledTimes(1);
+    io.setIntersecting(false);
+    expect(screen.getByRole('button', { name: '回到底部' })).toHaveClass('visible');
+  });
+
   it('卸载时断开 observer', () => {
     const { unmount } = render(<Message />);
     unmount();

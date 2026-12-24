@@ -15,10 +15,17 @@ const Message: React.FC = () => {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [showBackToBottom, setShowBackToBottom] = useState(false);
 
+  const list = messages ?? [];
+  const streamingId = streaming?.assistantId;
+  // sentinel 只在有内容时渲染，所以依赖必须包含「是否有内容」：
+  // 空会话发第一条消息时 activeChatId 不变，若只依赖它，observer 永远挂不上。
+  const hasContent = list.length > 0 || !!streaming;
+
   // Electron 37 (Chromium 138) 不支持 container-type: scroll-state（需 144），
   // 按 guides/ui-atoms/scroll-position-aware-elements.md 的 IntersectionObserver
   // fallback：sentinel 位于列表末端，离开视口说明用户已向上滚离底部。
   useEffect(() => {
+    setShowBackToBottom(false);
     const scroller = scrollerRef.current;
     const sentinel = sentinelRef.current;
     if (!scroller || !sentinel || typeof IntersectionObserver === 'undefined') return;
@@ -29,7 +36,7 @@ const Message: React.FC = () => {
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [activeChatId]);
+  }, [activeChatId, hasContent]);
 
   const scrollToBottom = useCallback(() => {
     const scroller = scrollerRef.current;
@@ -47,9 +54,6 @@ const Message: React.FC = () => {
       scrollerRef.current?.focus();
     }
   }, [showBackToBottom]);
-
-  const list = messages ?? [];
-  const streamingId = streaming?.assistantId;
 
   return (
     <div className="relative flex-1 min-h-0">
