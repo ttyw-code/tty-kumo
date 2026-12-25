@@ -73,7 +73,7 @@ src/
 
 但**所有 preload 引用的相对文件必须真实存在且被打进安装包**：`common/ipc.ts` 被 main 与 preload 共享后会被 rollup 抽成 `out/src/main/chunk-ipc.mjs`，preload 相对引用它。`chunkFileNames` 固定为 `chunk-[name].mjs` —— **别改回内容 hash 命名**（`emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob，死 chunk 会进安装包）。若把打包清单改为显式列文件，**必须带上 chunk**。
 
-`src/main/build-config.test.ts` 按当前窗口配置自适应：通用约束（入口匹配、preload 相对依赖存在、打包 `files` 覆盖 `out/**/*`）始终生效；sandbox 专属约束仅在检测到 `sandbox: true` 时生效。改构建脚本前先看它。
+`test/main/build-config.test.ts` 按当前窗口配置自适应：通用约束（入口匹配、preload 相对依赖存在、打包 `files` 覆盖 `out/**/*`）始终生效；sandbox 专属约束仅在检测到 `sandbox: true` 时生效。改构建脚本前先看它。
 
 ## Dev workflow gotchas
 
@@ -97,7 +97,7 @@ src/
 
 ## IPC
 
-通道名唯一来源是 `src/common/ipc.ts` 的 `IPC` 常量 —— **不要在 preload 或 handler 里手写字符串**，`common/ipc.test.ts` 会检查。
+通道名唯一来源是 `src/common/ipc.ts` 的 `IPC` 常量 —— **不要在 preload 或 handler 里手写字符串**，`test/common/ipc.test.ts` 会检查。
 
 - **所有请求-响应调用走 `window.ipcChannel.call(IPC.xxx, arg)`**。13 个 invoke 通道已全部迁移；`AgentBridge` 只剩 `onStream`（推送订阅），**不要再往上加具名方法**
 - **反向请求（主 → 渲染）**：`RendererRequester` + `agent:request` / `agent:request:reply`（`INTERNAL_CHANNELS`，preload 内部处理）。渲染端用 `ipcChannel.register(服务名, handler)` 提供能力，服务名须在 `RENDERER_CHANNELS` 内；**handler 必须回信（成功失败都要）**
@@ -113,7 +113,7 @@ src/
 
 ## Testing
 
-`yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `src/renderer/src/test/setup.ts`). `yarn test:watch` for watch mode. `yarn typecheck` 跑 `tsc --noEmit`，必须保持 0 错误。
+`yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `test/setup.ts`). 所有测试文件按 `src` 结构分类放在根目录 `test/` 下，内部用 `@/` 别名引用源码（与源码位置解耦）。`yarn test:watch` for watch mode. `yarn typecheck` 跑 `tsc --noEmit`，必须保持 0 错误（tsconfig include 已含 `test/**/*.ts(x)`）。
 
 拒绝类断言要落在**副作用**上（如 `expect(fs.existsSync(target)).toBe(false)`），只验返回文案会漏掉静默失效。
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import Message from './index';
+import Message from '@/renderer/src/components/message';
 import { useStore } from '@/renderer/src/store';
 
 type IOCallback = IntersectionObserverCallback;

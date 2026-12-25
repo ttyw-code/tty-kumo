@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import ChatInput from './index';
+import ChatInput from '@/renderer/src/components/chatInput';
 import { useStore } from '@/renderer/src/store';
 
 function renderInput(onSend = vi.fn()) {

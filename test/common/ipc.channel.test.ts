@@ -8,7 +8,7 @@ import {
   isIPCResult,
   parseElectronError,
   toIPCError,
-} from './ipc';
+} from '@/common/ipc';
 
 class LLMErrorLike extends Error {
   constructor(public readonly code: string, message: string) {

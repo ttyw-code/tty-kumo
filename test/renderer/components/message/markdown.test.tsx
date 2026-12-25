@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { parseMarkdown, parseInline, safeHref } from './markdown';
+import { parseMarkdown, parseInline, safeHref } from '@/renderer/src/components/message/markdown';
 import { render, screen } from '@testing-library/react';
-import MarkdownView from './MarkdownView';
+import MarkdownView from '@/renderer/src/components/message/MarkdownView';
 
 describe('safeHref', () => {
   it('放行 http/https/mailto，拦截 javascript: 与 data:', () => {

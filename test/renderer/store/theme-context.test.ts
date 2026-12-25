@@ -23,7 +23,7 @@ describe('主题同步', () => {
 
   it('applyTheme 同步 meta 与 root class', async () => {
     const { meta, root } = setupDom();
-    const { applyTheme } = await import('./theme-context');
+    const { applyTheme } = await import('@/renderer/src/store/theme-context');
 
     applyTheme('dark', false);
 
@@ -34,7 +34,7 @@ describe('主题同步', () => {
 
   it('applyTheme 持久化由参数控制 —— 跟随系统时不写入存储', async () => {
     setupDom();
-    const { applyTheme } = await import('./theme-context');
+    const { applyTheme } = await import('@/renderer/src/store/theme-context');
 
     applyTheme('dark', false);
     expect(localStorage.getItem('theme')).toBeNull();
@@ -53,7 +53,7 @@ describe('主题同步', () => {
       removeEventListener: vi.fn(),
     })));
 
-    const { watchSystemTheme } = await import('./theme-context');
+    const { watchSystemTheme } = await import('@/renderer/src/store/theme-context');
     const onChange = vi.fn();
     watchSystemTheme(onChange);
 
@@ -74,7 +74,7 @@ describe('主题同步', () => {
       removeEventListener: vi.fn(),
     })));
 
-    const { watchSystemTheme } = await import('./theme-context');
+    const { watchSystemTheme } = await import('@/renderer/src/store/theme-context');
     const onChange = vi.fn();
     watchSystemTheme(onChange);
 

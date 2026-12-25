@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { useStore } from './index';
+import { useStore } from '@/renderer/src/store';
 import type { AgentBridge } from '@/main/preload';
 import { IPC, type IClientChannel, type ToolConfirmAsk } from '@/common/ipc';
 

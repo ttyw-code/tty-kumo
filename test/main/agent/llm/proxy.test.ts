@@ -4,7 +4,7 @@ import {
   hasNativeEnvProxy,
   proxyUrlFromEnv,
   resetProxyForTest,
-} from './proxy';
+} from '@/main/agent/llm/proxy';
 
 describe('proxy 环境判定', () => {
   it('HTTPS_PROXY 优先于 HTTP_PROXY', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { RendererRequester } from './renderer-request';
+import { RendererRequester } from '@/main/agent/renderer-request';
 import { IPC, type RendererRequestMessage } from '@/common/ipc';
 
 function createTarget(options: { destroyed?: boolean; throwOnSend?: boolean } = {}) {
