@@ -128,7 +128,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
               aria-label="发送消息"
               onClick={handleSend}
               disabled={!content.trim() || disabled}
-              className="w-8 h-8 rounded-full bg-accent text-accent-foreground flex items-center justify-center hover:opacity-80 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+              className={placeholderButton}
             >
               <ArrowUp size={16} />
             </button>

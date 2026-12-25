@@ -83,4 +83,20 @@ describe('MarkdownView 渲染与安全', () => {
     expect(p?.querySelector('div')).toBeNull();
     expect(p?.querySelector('br')).not.toBeNull();
   });
+
+  it('trailing 只追加到最后一个块的最后一行末尾', () => {
+    const dots = <span className="thinking-dots" aria-hidden="true">···</span>;
+    const { container } = render(
+      <MarkdownView content={'# 标题\n\n第一段\n\n- 甲\n- 乙'} trailing={dots} />,
+    );
+    const allDots = container.querySelectorAll('.thinking-dots');
+    expect(allDots).toHaveLength(1);
+    // 最后一个块是无序列表，点应在最后一个 li 内
+    expect(container.querySelector('ul li:last-child .thinking-dots')).not.toBeNull();
+  });
+
+  it('无 trailing 时不渲染任何点', () => {
+    const { container } = render(<MarkdownView content={'正文'} />);
+    expect(container.querySelector('.thinking-dots')).toBeNull();
+  });
 });
