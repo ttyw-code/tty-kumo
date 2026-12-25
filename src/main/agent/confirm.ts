@@ -19,6 +19,22 @@ import type { RendererRequester, RequestTarget } from './renderer-request';
 
 export const DEFAULT_CONFIRM_TIMEOUT_MS = 120_000;
 
+/** 工具确认网关：危险工具执行前向渲染端弹窗请求放行 */
+export interface IToolConfirmGateway {
+  /** 未决确认请求数，供测试与诊断使用 */
+  readonly pendingCount: number;
+  /** 查询某工具是否已被记住为「本次会话不再询问」 */
+  isRemembered(toolName: string): boolean;
+  /** 清除所有「不再询问」记忆 */
+  forgetAll(): void;
+  /** 请求用户放行；拿不到肯定答复（超时/销毁/中止/拒绝）一律返回 false */
+  request(opts: ConfirmRequest): Promise<boolean>;
+  /** 中止某次 run 时取消其名下未决确认，避免承诺悬着 */
+  cancelRun(runId: string): void;
+  /** 释放请求器并清空记忆，进程退出前调用 */
+  dispose(): void;
+}
+
 export interface ConfirmRequest {
   runId: string;
   chatId: string;
@@ -31,7 +47,7 @@ export interface ConfirmRequest {
   timeoutMs?: number;
 }
 
-export class ToolConfirmGateway {
+export class ToolConfirmGateway implements IToolConfirmGateway {
   /**
    * 「本次会话不再询问」记住的工具名。仅存活于进程内存——
    * 重启必须重新询问，避免一次误勾变成永久授权。
