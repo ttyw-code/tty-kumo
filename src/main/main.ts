@@ -1,8 +1,7 @@
-import { app, BrowserWindow, Menu, ipcMain } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, Tray } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
-import { generateUuid } from '@/base/static/uuid';
 import { asIPCResult, IPC } from '@/common/ipc';
 import { launchWorker } from '@/main/database/worker-launcher';
 import { DBPersister } from '@/main/database/persister';
@@ -11,7 +10,6 @@ import { createTray } from '@/main/tray';
 import { registerAgentIpc, type AgentIpcHandle } from '@/main/agent/ipc';
 import { AgentConfigStore } from '@/main/agent/config';
 import { OpenAIProvider } from '@/main/agent/llm/openai';
-import { MockProvider } from '@/main/agent/llm/mock';
 import { DefaultToolRegistry } from '@/main/agent/tools/registry';
 import { nowTool } from '@/main/agent/tools/now';
 import { readFileTool, writeFileTool, listDirTool } from '@/main/agent/tools/fs';
@@ -28,55 +26,55 @@ class Application {
   private mainWindow: BrowserWindow | null = null;
   private db: IDBPersister | null = null;
   private agentIpc: AgentIpcHandle | null = null;
+  private tray: Tray | null = null;
 
   start(): void {
     if (!app.requestSingleInstanceLock()) {
       app.quit();
-      process.exit(0);
+      return;
     }
     Menu.setApplicationMenu(null);  //在onReady前触发
     app.disableHardwareAcceleration();
-    app.commandLine.appendSwitch('ignore-gpu-blocklist');
-    app.commandLine.appendSwitch('enable-gpu-rasterization');
-    app.commandLine.appendSwitch('enable-zero-copy');
-    app.commandLine.appendSwitch('enable-accelerated-video-decode');
-    this.registerListeners();
+    this.registerAppListeners();
     app.whenReady().then(() => this.init());
   }
 
-  private registerListeners(): void {
+  private registerAppListeners(): void {
     app.on('will-quit', () => {
       abortAllRuns();
+      this.db?.close();
       this.agentIpc?.gateway.dispose();
     });
 
     app.on('second-instance', () => {
-      if (this.mainWindow) {
-        if (this.mainWindow.isMinimized()) this.mainWindow.restore();
-        this.mainWindow.focus();
-      }
+      if (this.mainWindow)
+        this.showWindow();
     });
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
         this.createWindow();
+      } else {
+        this.showWindow();
       }
     });
   }
 
   private async init(): Promise<void> {
     try {
-      await this.initApp();
+      await this.initBasicUtils();
       this.createWindow();
       this.createTray();
     } catch (error) {
+      abortAllRuns();
+      this.db?.close();
+      this.agentIpc?.gateway.dispose();
       console.error('Startup failed:', error);
       app.exit(1);
     }
   }
 
-  private async initApp(): Promise<void> {
-    const uuid = generateUuid();
+  private async initBasicUtils(): Promise<void> {
     const dbPath = path.join(app.getPath('userData'), 'mydb');
     fs.mkdirSync(dbPath, { recursive: true });
 
@@ -84,10 +82,8 @@ class Application {
       const worker = launchWorker();
       this.db = new DBPersister(worker);
       await this.db.init(dbPath);
-      console.log('DB worker ready');
-      await this.db.put('app_uuid', uuid);
-      console.log('App UUID stored in DB:', await this.db.get('app_uuid'));
     } catch (err) {
+      this.db = null;
       console.error('DB init failed:', err);
     }
 
@@ -115,7 +111,7 @@ class Application {
       for (const tool of createCalendarTools(this.db)) tools.register(tool);
       this.agentIpc = registerAgentIpc({
         configStore: new AgentConfigStore(this.db),
-        createProvider: () => (process.env.TTY_MOCK === '1' ? new MockProvider() : new OpenAIProvider()),
+        createProvider: () => new OpenAIProvider(),
         tools,
         sessions,
       });
@@ -123,8 +119,7 @@ class Application {
   }
 
   /**
-   * 工具可读写的目录边界。默认只放开用户主目录与常用文档目录，
-   * 不含应用数据目录（那里有数据库与安全存储相关文件）。
+   * 工具可读写的目录边界。默认只放开用户主目录与常用文档目录
    */
   private configureToolSandbox(): void {
     try {
@@ -173,6 +168,8 @@ class Application {
         preload: preloadPath,
         nodeIntegration: true,
         contextIsolation: true,
+        // 全局关闭拼写检查：URL / 模型名 / key 等非词典文本不该出现红色波浪线
+        spellcheck: false,
       },
     });
 
@@ -191,6 +188,13 @@ class Application {
     wc.on('did-finish-load', () => {
       this.agentIpc?.requester.resumeTarget(wc);
     });
+    wc.on('did-fail-load', (_event, errorCode, _desc, _url, isMainFrame) => {
+      // did-start-navigation 已挂起未决请求；若加载失败，did-finish-load 不会来，
+      // 请求会永久挂起（停了计时又没结算）。fail-closed 立即按失败结算。
+      // -3 = ERR_ABORTED：导航被新导航打断，后面还会有 did-finish-load，别误杀。
+      if (!isMainFrame || errorCode === -3) return;
+      this.agentIpc?.requester.cancelTarget(wc, '页面加载失败');
+    });
     wc.once('destroyed', () => {
       this.agentIpc?.requester.cancelTarget(wc);
     });
@@ -206,16 +210,26 @@ class Application {
         e.preventDefault();
       });
       win.loadURL(devUrl);
-      win.webContents.openDevTools();
+      // DevTools 前端会请求 Electron 未实现的 Autofill CDP 方法，在 terminal
+      // 刷出无害的 -32601 日志（electron#41614 / #46868）。设 TTY_DEVTOOLS=0
+      // 可关闭自动打开，需要干净 console 时用 `TTY_DEVTOOLS=0 yarn dev`。
+      if (process.env.TTY_DEVTOOLS !== '0') {
+        win.webContents.openDevTools();
+      }
     } else {
       win.loadFile('out/renderer/index.html');
     }
 
     this.mainWindow = win;
+    win.once('closed', () => {
+      // 窗口真销毁后置空，避免 second-instance / showWindow 对已销毁窗口调用
+      // isMinimized() / show() 抛 "Object has been destroyed"
+      if (this.mainWindow === win) this.mainWindow = null;
+    });
   }
 
   private createTray(): void {
-    createTray(() => this.showWindow());
+    this.tray = createTray(() => this.showWindow());
   }
 
   private showWindow(): void {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { EventEmitter } from 'node:events';
 import type { ChildProcess } from 'node:child_process';
-import { restartElectronPlugin, type RestartOptions } from './restart-electron-plugin';
+import { restartElectronPlugin, type RestartOptions } from '@/main/dev/restart-electron-plugin';
 
 /** 假的子进程：带 exitCode / kill / once('exit') */
 function fakeChild() {

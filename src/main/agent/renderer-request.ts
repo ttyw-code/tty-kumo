@@ -53,7 +53,29 @@ export interface RequestOptions {
   group?: string;
 }
 
-export class RendererRequester {
+/** 主进程 → 渲染端的请求/应答器（自配 id 关联，支持导航挂起与续传） */
+export interface IRendererRequester {
+  /** 未决请求总数 */
+  readonly pendingCount: number;
+  /** 因页面导航而挂起中的请求数 */
+  readonly suspendedCount: number;
+  /** 向指定窗口发起一次请求，等待渲染端回信；失败一律 reject（fail-closed） */
+  request<T>(target: RequestTarget, opts: RequestOptions): Promise<T>;
+  /** 处理渲染端答复；返回 false 表示 id 已失效（超时、重复答复或已取消） */
+  reply(payload: RendererRequestReply): boolean;
+  /** 页面开始导航：停掉该窗口所有未决请求计时并挂起，等待加载完成后续传 */
+  suspendTarget(target: RequestTarget): number;
+  /** 页面加载完成：重发挂起的请求并重新计时，返回重发条数 */
+  resumeTarget(target: RequestTarget): number;
+  /** 窗口销毁等页面不会回来的场景：立即按失败结算该窗口所有未决请求 */
+  cancelTarget(target: RequestTarget, reason?: string): number;
+  /** 批量取消某个分组下的未决请求，返回取消条数 */
+  cancelGroup(group: string): number;
+  /** 进程退出前收尾，reject 所有未决请求，不留悬垂 Promise */
+  dispose(): void;
+}
+
+export class RendererRequester implements IRendererRequester {
   private readonly pending = new Map<string, PendingRequest>();
 
   get pendingCount(): number {

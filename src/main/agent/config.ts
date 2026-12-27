@@ -4,13 +4,23 @@ import type { AgentConfig } from '@/common/ipc';
 
 const CONFIG_KEY = 'agent.config';
 
+/** LLM 配置存储：管理 baseUrl / model / 加密后的 API key */
+export interface IAgentConfigStore {
+  /** 读取对外可见的配置（不含明文 key，只返回 hasKey 布尔值） */
+  get(): Promise<AgentConfig>;
+  /** 校验并加密保存配置，返回保存后的对外可见配置 */
+  set(input: { baseUrl: string; model: string; apiKey: string }): Promise<AgentConfig>;
+  /** 解密并返回 API key 明文；未保存时返回 null */
+  getDecryptedKey(): Promise<string | null>;
+}
+
 interface StoredConfig {
   baseUrl: string;
   model: string;
   key: string;
 }
 
-export class AgentConfigStore {
+export class AgentConfigStore implements IAgentConfigStore {
   constructor(private db: IDBPersister) {}
 
   async get(): Promise<AgentConfig> {

@@ -12,7 +12,7 @@ import {
   inspectCommand,
   resetSandboxRoots,
   truncateOutput,
-} from './guard';
+} from '@/main/agent/tools/guard';
 
 let root: string;
 let outside: string;

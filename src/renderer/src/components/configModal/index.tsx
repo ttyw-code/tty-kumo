@@ -41,6 +41,13 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ open, onOpenChange }) => {
 
   const inputCls =
     'w-full rounded-lg bg-surface-secondary text-foreground text-sm px-3 py-2 outline-none focus:ring-2 focus:ring-accent';
+  // URL / 模型名 / key 都是标识符而非自然语言，关掉拼写与自动纠正（见 forms.md）
+  const identifierAttrs = {
+    spellCheck: false,
+    autoCorrect: 'off',
+    autoCapitalize: 'none',
+    autoComplete: 'off',
+  } as const;
 
   return (
     <Modal.Root state={state}>
@@ -53,6 +60,7 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ open, onOpenChange }) => {
                 <label className="flex flex-col gap-1 text-xs text-muted">
                   Base URL
                   <input
+                    {...identifierAttrs}
                     className={inputCls}
                     placeholder="https://api.openai.com/v1"
                     value={baseUrl}
@@ -63,6 +71,7 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ open, onOpenChange }) => {
                 <label className="flex flex-col gap-1 text-xs text-muted">
                   Model
                   <input
+                    {...identifierAttrs}
                     className={inputCls}
                     placeholder="gpt-4o"
                     value={model}
@@ -72,6 +81,9 @@ const ConfigModal: React.FC<ConfigModalProps> = ({ open, onOpenChange }) => {
                 <label className="flex flex-col gap-1 text-xs text-muted">
                   API Key
                   <input
+                    spellCheck={false}
+                    autoCorrect="off"
+                    autoCapitalize="none"
                     className={inputCls}
                     type="password"
                     placeholder={config?.hasKey ? '已保存（留空保持不变）' : 'sk-...'}

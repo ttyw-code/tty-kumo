@@ -53,7 +53,6 @@ export interface ChatRequest {
 }
 
 export interface ChatProvider {
-  requiresConfig?: boolean;
   chat(req: ChatRequest): AsyncIterable<LLMDelta>;
 }
 

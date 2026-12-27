@@ -10,9 +10,9 @@ import {
   IPC,
   RENDERER_CHANNELS,
   TOOL_CONFIRM_CHANNEL,
-} from './ipc';
+} from '@/common/ipc';
 
-const here = dirname(fileURLToPath(import.meta.url));
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /**
  * 通道表的护栏。
@@ -74,14 +74,14 @@ describe('IPC 通道表', () => {
   });
 
   it('preload 不再硬编码任何通道字符串', () => {
-    const preload = readFileSync(join(here, '../main/preload.ts'), 'utf8');
+    const preload = readFileSync(join(root, 'src/main/preload.ts'), 'utf8');
     const literals = [...preload.matchAll(/'agent:[^']+'/g)].map((m) => m[0]);
     expect(literals, 'preload 里的通道名应当派生自 IPC 常量，不要再手写').toEqual([]);
   });
 
   it('主进程不再硬编码通道字符串', () => {
-    for (const file of ['../main/main.ts', '../main/agent/ipc.ts']) {
-      const code = readFileSync(join(here, file), 'utf8');
+    for (const file of ['src/main/main.ts', 'src/main/agent/ipc.ts']) {
+      const code = readFileSync(join(root, file), 'utf8');
       const literals = [...code.matchAll(/'(?:agent|app):[^']+'/g)].map((m) => m[0]);
       expect(literals, `${file} 里的通道名应当引用 IPC 常量`).toEqual([]);
     }

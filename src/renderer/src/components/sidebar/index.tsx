@@ -13,7 +13,7 @@ const Sidebar: React.FC<SidebarProps> = ({ expanded }) => {
 
   return (
     <nav
-      className={`h-full flex flex-col ${expanded ? 'w-50 border-r border-separator' : 'w-0'} overflow-hidden transition-all duration-300`}
+      className={`h-full flex flex-col ${expanded ? 'w-50 border-r border-separator' : 'w-0'} overflow-hidden transition-[width] duration-300 motion-reduce:transition-none`}
     >
       <div className="drag-region flex flex-col gap-1 p-4 border-b border-separator whitespace-nowrap w-50 shrink-0">
         <div className=" flex items-center gap-2 mb-6">

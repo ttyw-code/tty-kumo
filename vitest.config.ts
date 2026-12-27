@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
-    setupFiles: ['./src/renderer/src/test/setup.ts'],
+    setupFiles: ['./test/setup.ts'],
     exclude: [...configDefaults.exclude, '.opencode/**'],
   },
 });

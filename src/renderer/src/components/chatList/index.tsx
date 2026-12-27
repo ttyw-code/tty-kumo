@@ -17,7 +17,7 @@ const ChatList: React.FC = () => {
   const [menu, setMenu] = useState<MenuState | null>(null);
 
   return (
-    <div className="flex-1 overflow-y-auto w-50 p-2">
+    <div className="chat-scroller flex-1 overflow-y-auto w-50 p-2">
       {chats.length > 0 && (
         <div className="text-xs text-muted px-2 py-1.5">Chats</div>
       )}
@@ -56,7 +56,7 @@ const ChatList: React.FC = () => {
                       : { chatId: chat.id, x: rect.left, y: rect.top },
                   );
                 }}
-                className="outline-none cursor-pointer"
+                className="min-w-6 min-h-6 flex items-center justify-center rounded-md cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
               >
                 <EllipsisVertical size={14} />
               </button>

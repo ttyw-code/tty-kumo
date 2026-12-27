@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SessionStore } from './session';
+import { SessionStore } from '@/main/agent/session';
 import type { IDBPersister } from '@/main/database/types';
 import { DEFAULT_CHAT_TITLE, SESSION_SCHEMA_VERSION, type StoredMessage } from '@/common/session';
 

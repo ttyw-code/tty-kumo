@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MISSING_TOOL_RESULT, toLLMMessages } from './history';
+import { MISSING_TOOL_RESULT, toLLMMessages } from '@/main/agent/history';
 import type { StoredMessage } from '@/common/session';
 
 function user(id: string, content: string): StoredMessage {

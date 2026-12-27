@@ -2,12 +2,12 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { DefaultToolRegistry, TOOL_ABORTED_MESSAGE, TOOL_DENIED_MESSAGE } from './registry';
-import { readFileTool, writeFileTool } from './fs';
-import { shellTool } from './shell';
-import { nowTool } from './now';
-import { MAX_TOOL_OUTPUT_CHARS, configureSandboxRoots, resetSandboxRoots } from './guard';
-import type { Tool, ToolExecuteContext } from './types';
+import { DefaultToolRegistry, TOOL_ABORTED_MESSAGE, TOOL_DENIED_MESSAGE } from '@/main/agent/tools/registry';
+import { readFileTool, writeFileTool } from '@/main/agent/tools/fs';
+import { shellTool } from '@/main/agent/tools/shell';
+import { nowTool } from '@/main/agent/tools/now';
+import { MAX_TOOL_OUTPUT_CHARS, configureSandboxRoots, resetSandboxRoots } from '@/main/agent/tools/guard';
+import type { Tool, ToolExecuteContext } from '@/main/agent/tools/types';
 
 let root: string;
 let outside: string;

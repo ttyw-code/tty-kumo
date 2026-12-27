@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { OpenAIProvider } from './openai';
-import { LLMError } from './provider';
-import { ensureProxyDispatcher } from './proxy';
+import { OpenAIProvider } from '@/main/agent/llm/openai';
+import { LLMError } from '@/main/agent/llm/provider';
+import { ensureProxyDispatcher } from '@/main/agent/llm/proxy';
 
-vi.mock('./proxy', () => ({ ensureProxyDispatcher: vi.fn() }));
+vi.mock('@/main/agent/llm/proxy', () => ({ ensureProxyDispatcher: vi.fn() }));
 
 function makeResponse(body: ReadableStream<Uint8Array>, status = 200) {
   return {

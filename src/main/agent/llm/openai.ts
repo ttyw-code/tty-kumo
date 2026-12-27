@@ -23,8 +23,6 @@ interface StreamChunk {
 }
 
 export class OpenAIProvider implements ChatProvider {
-  requiresConfig = true;
-
   constructor(
     private opts: { firstTokenTimeoutMs?: number; inactivityTimeoutMs?: number } = {},
   ) {}

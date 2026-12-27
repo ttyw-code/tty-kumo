@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ToolConfirmGateway, type ConfirmRequest } from './confirm';
-import { RendererRequester } from './renderer-request';
+import { ToolConfirmGateway, type ConfirmRequest } from '@/main/agent/confirm';
+import { RendererRequester } from '@/main/agent/renderer-request';
 import {
   IPC,
   TOOL_CONFIRM_ASK,

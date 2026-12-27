@@ -21,6 +21,107 @@
   }
 }
 
+/*
+ * 全局隐藏拼写/语法检查的红色波浪线：URL、模型名、key 等非词典文本
+ * 不该被标红（见 guides/forms/forms.md 与 guides/visual-design/dark-mode.md）。
+ * 真正关闭检查靠 webPreferences.spellcheck=false 与元素 spellCheck=false，
+ * 这里作为视觉兜底，防止个别控件仍画出下划线。
+ */
+::spelling-error,
+::grammar-error {
+  text-decoration: none;
+}
+
+/*
+ * 等待 LLM 首 token 时的骨架条（见 guides/ui-components/skeleton.md）。
+ * 颜色从气泡真实背景 --surface-secondary 派生，混入少量前景色以适配明暗主题。
+ */
+.thinking-skeleton {
+  --skeleton-tone: color-mix(in oklab, var(--surface-secondary) 90%, var(--foreground));
+  --skeleton-highlight: color-mix(in oklab, var(--surface-secondary) 72%, var(--foreground));
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 12rem;
+  padding-block: 0.125rem;
+}
+
+.thinking-skeleton span {
+  display: block;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background-color: var(--skeleton-tone);
+}
+
+.thinking-skeleton span:nth-child(1) { width: 100%; }
+.thinking-skeleton span:nth-child(2) { width: 82%; }
+.thinking-skeleton span:nth-child(3) { width: 58%; }
+
+/* shimmer 只在允许动态效果时启用；reduced-motion 下保留静态骨架条 */
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-skeleton span {
+    background-image: linear-gradient(
+      110deg,
+      transparent 30%,
+      var(--skeleton-highlight) 50%,
+      transparent 70%
+    );
+    background-size: 250% 100%;
+    animation: skeleton-shimmer 1.6s linear infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* 高对比度模式用系统色，且只给占位条关闭 forced-color-adjust（不作用于容器） */
+@media (forced-colors: active) {
+  .thinking-skeleton {
+    --skeleton-tone: GrayText;
+    --skeleton-highlight: GrayText;
+  }
+  .thinking-skeleton span {
+    forced-color-adjust: none;
+  }
+}
+
+/*
+ * 流式输出末尾的三个点（见 guides/ui-behaviors/motion.md）：
+ * 静态时从左到右由浅到深；允许动效时依次点亮形成波浪。
+ * reduced-motion 下保留静态深浅梯度，不动画。
+ */
+.thinking-dots {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.15em;
+  margin-left: 0.3em;
+  vertical-align: baseline;
+}
+
+.thinking-dots span {
+  color: var(--foreground);
+}
+
+.thinking-dots span:nth-child(1) { opacity: 0.35; }
+.thinking-dots span:nth-child(2) { opacity: 0.62; }
+.thinking-dots span:nth-child(3) { opacity: 0.9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-dots span {
+    animation: thinking-dot 1.2s ease-in-out infinite;
+  }
+  .thinking-dots span:nth-child(1) { animation-delay: 0s; }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.16s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.32s; }
+}
+
+@keyframes thinking-dot {
+  0%, 100% { opacity: 0.3; }
+  40% { opacity: 1; }
+}
+
 html,
 body {
   height: 100%;
@@ -71,6 +172,29 @@ body {
   }
 }
 
+/*
+ * 问答窗口滚动条：用标准 scrollbar-color / scrollbar-width 定制，
+ * 跟随 color-scheme 的明暗切换（见 guides/visual-design/
+ * customize-scrollbar-color-and-thickness.md 与
+ * adapt-scrollbar-to-contrast-preferences.md）。
+ * thumb 对 track/容器背景至少 3:1（WCAG 1.4.11）。
+ * 不对 scrollbar-color 做 transition —— WebKit 会闪烁。
+ */
+.chat-scroller {
+  --scrollbar-thumb: light-dark(#a1a1aa, #4b4b52);
+  --scrollbar-track: light-dark(#f4f4f5, #0b0b0d);
+
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+@media (prefers-contrast: more) {
+  .chat-scroller {
+    --scrollbar-thumb: light-dark(#000000, #ffffff);
+    --scrollbar-track: light-dark(#ffffff, #000000);
+  }
+}
+
 .chat-item {
   cursor: pointer;
   border-left: 2px solid transparent;
@@ -85,7 +209,8 @@ body {
   background-color: var(--default);
 }
 
-.chat-item:hover .chat-ellipsis {
+.chat-item:hover .chat-ellipsis,
+.chat-item:focus-within .chat-ellipsis {
   opacity: 1;
 }
 

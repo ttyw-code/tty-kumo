@@ -38,6 +38,25 @@ src/
 - **Tool safety**: 工具执行统一走 `DefaultToolRegistry.execute`，三层防护（`Tool.validate` 硬拦截 → `risk: 'confirm'` 弹窗放行 → 输出截断）。策略见 `docs/specs/tool-safety-guard.md`
 - **Path alias**: `@/` → `src/` (configured in both `tsconfig.json` paths and Vite resolve aliases)
 
+## Coding conventions
+
+- **先接口后类**：新增一个类之前，必须先定义它的 TypeScript `interface`，并用**中文注释逐一描述接口中每个方法的用途**；类再 `implements` 该接口。目的：先定契约、便于替换实现与写测试替身，也让方法职责一目了然。命名可沿用现有 `IXxx` 风格（如 `IDBPersister`、`ISessionStore`）。示例：
+
+  ```ts
+  /** 会话真相源，负责聊天与消息的持久化 */
+  interface ISessionStore {
+    /** 按 chatId 读取会话及其消息，不存在时返回 undefined */
+    load(chatId: string): Promise<Session | undefined>;
+    /** 追加一条消息并更新索引 */
+    appendMessage(chatId: string, msg: StoredMessage): Promise<void>;
+  }
+
+  class SessionStore implements ISessionStore {
+    async load(chatId: string) { /* ... */ }
+    async appendMessage(chatId: string, msg: StoredMessage) { /* ... */ }
+  }
+  ```
+
 ## Build details
 
 - 主进程产物是 **ESM**（`.mjs`），输出到 `out/src/main/`：`main.mjs`、`preload.mjs`、`worker.mjs`，以及公共 chunk `chunk-ipc.mjs`
@@ -54,14 +73,15 @@ src/
 
 但**所有 preload 引用的相对文件必须真实存在且被打进安装包**：`common/ipc.ts` 被 main 与 preload 共享后会被 rollup 抽成 `out/src/main/chunk-ipc.mjs`，preload 相对引用它。`chunkFileNames` 固定为 `chunk-[name].mjs` —— **别改回内容 hash 命名**（`emptyOutDir: false` 会不断累积死文件，而打包用的是 `out/**/*` glob，死 chunk 会进安装包）。若把打包清单改为显式列文件，**必须带上 chunk**。
 
-`src/main/build-config.test.ts` 按当前窗口配置自适应：通用约束（入口匹配、preload 相对依赖存在、打包 `files` 覆盖 `out/**/*`）始终生效；sandbox 专属约束仅在检测到 `sandbox: true` 时生效。改构建脚本前先看它。
+`test/main/build-config.test.ts` 按当前窗口配置自适应：通用约束（入口匹配、preload 相对依赖存在、打包 `files` 覆盖 `out/**/*`）始终生效；sandbox 专属约束仅在检测到 `sandbox: true` 时生效。改构建脚本前先看它。
 
 ## Dev workflow gotchas
 
 - 开发热重启由 `src/main/dev/restart-electron-plugin.ts` 的 `closeBundle` 钩子负责：`vite build --watch` 每次重建完成后直接 kill/spawn Electron，**不再用 nodemon + wait-on**（两个依赖已从 package.json 移除）
 - 插件处理三个竞态：等旧进程 exit 再 spawn（避开单实例锁）、首次启动等 `tcp:127.0.0.1:5175` 就绪、进程退出时清理子进程
 - `dev:main` 必须带 `TTY_DEV=1`，否则插件不启用（生产构建不会误启动 Electron）
-- `VITE_DEV_SERVER_URL=http://localhost:5175` is set by `dev:electron` — main process reads this to load from dev server vs file
+- `VITE_DEV_SERVER_URL=http://localhost:5175` is set by the restart plugin — main process reads this to load from dev server vs file
+- dev 下自动 `openDevTools()`，会刷出 Electron 上游无害的 `Autofill.enable` / `Autofill.setAddresses` -32601 日志（electron#41614/#46868）；设 `TTY_DEVTOOLS=0 yarn dev` 可关闭自动打开、清净 console，需调前端时按 F12 手动开
 - **Preload path**: resolved from `out/src/main/preload.mjs` in both dev and packaged
 - CSP headers in `renderer/index.html` allow `localhost:5175` connections; update if port changes
 - Build order matters: `build:main` must complete before `build:renderer` in `yarn build` / `yarn start` (and `dev:electron` depends on main files existing)
@@ -77,7 +97,7 @@ src/
 
 ## IPC
 
-通道名唯一来源是 `src/common/ipc.ts` 的 `IPC` 常量 —— **不要在 preload 或 handler 里手写字符串**，`common/ipc.test.ts` 会检查。
+通道名唯一来源是 `src/common/ipc.ts` 的 `IPC` 常量 —— **不要在 preload 或 handler 里手写字符串**，`test/common/ipc.test.ts` 会检查。
 
 - **所有请求-响应调用走 `window.ipcChannel.call(IPC.xxx, arg)`**。13 个 invoke 通道已全部迁移；`AgentBridge` 只剩 `onStream`（推送订阅），**不要再往上加具名方法**
 - **反向请求（主 → 渲染）**：`RendererRequester` + `agent:request` / `agent:request:reply`（`INTERNAL_CHANNELS`，preload 内部处理）。渲染端用 `ipcChannel.register(服务名, handler)` 提供能力，服务名须在 `RENDERER_CHANNELS` 内；**handler 必须回信（成功失败都要）**
@@ -93,7 +113,7 @@ src/
 
 ## Testing
 
-`yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `src/renderer/src/test/setup.ts`). `yarn test:watch` for watch mode. `yarn typecheck` 跑 `tsc --noEmit`，必须保持 0 错误。
+`yarn test` runs **vitest** (config: `vitest.config.ts`, `happy-dom` + testing-library setup at `test/setup.ts`). 所有测试文件按 `src` 结构分类放在根目录 `test/` 下，内部用 `@/` 别名引用源码（与源码位置解耦）。`yarn test:watch` for watch mode. `yarn typecheck` 跑 `tsc --noEmit`，必须保持 0 错误（tsconfig include 已含 `test/**/*.ts(x)`）。
 
 拒绝类断言要落在**副作用**上（如 `expect(fs.existsSync(target)).toBe(false)`），只验返回文案会漏掉静默失效。
 

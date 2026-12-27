@@ -31,14 +31,14 @@ describe('AgentConfigStore', () => {
   });
 
   it('无配置时返回空配置 hasKey=false', async () => {
-    const { AgentConfigStore } = await import('./config');
+    const { AgentConfigStore } = await import('@/main/agent/config');
     const store = new AgentConfigStore(new MemDB());
     expect(await store.get()).toEqual({ baseUrl: '', model: '', hasKey: false });
   });
 
   it('set 后 get 只返回 hasKey 不含明文 key', async () => {
     const db = new MemDB();
-    const { AgentConfigStore } = await import('./config');
+    const { AgentConfigStore } = await import('@/main/agent/config');
     const store = new AgentConfigStore(db);
 
     await store.set({ baseUrl: 'https://api.example.com/v1/', model: 'gpt-4o', apiKey: 'sk-secret' });
@@ -53,14 +53,14 @@ describe('AgentConfigStore', () => {
 
   it('getDecryptedKey 解出明文供主进程使用', async () => {
     const db = new MemDB();
-    const { AgentConfigStore } = await import('./config');
+    const { AgentConfigStore } = await import('@/main/agent/config');
     const store = new AgentConfigStore(db);
     await store.set({ baseUrl: 'https://api.example.com', model: 'm', apiKey: 'sk-secret' });
     expect(await store.getDecryptedKey()).toBe('sk-secret');
   });
 
   it('baseUrl 非 http(s) 拒绝', async () => {
-    const { AgentConfigStore } = await import('./config');
+    const { AgentConfigStore } = await import('@/main/agent/config');
     const store = new AgentConfigStore(new MemDB());
     await expect(store.set({ baseUrl: 'file:///x', model: 'm', apiKey: 'k' })).rejects.toThrow(
       'baseUrl 必须是 http(s):// URL',

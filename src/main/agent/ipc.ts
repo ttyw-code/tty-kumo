@@ -43,7 +43,6 @@ export function registerAgentIpc(deps: {
   sessions: ISessionStore;
 }): AgentIpcHandle {
   const provider = deps.createProvider();
-  const needsConfig = provider.requiresConfig !== false;
   // 反向请求器：主进程 → 渲染端。工具确认是它的第一个使用者
   const requester = new RendererRequester();
   const gateway = new ToolConfirmGateway(requester);
@@ -110,7 +109,7 @@ export function registerAgentIpc(deps: {
 
     const config = await deps.configStore.get();
 
-    if (needsConfig && (!config.hasKey || !config.baseUrl || !config.model)) {
+    if (!config.hasKey || !config.baseUrl || !config.model) {
       const message = '未配置 LLM 服务，请先在设置中填写 baseUrl / model / API key';
       await deps.sessions
         .patchMessage(chatId, assistantId, {
@@ -136,7 +135,7 @@ export function registerAgentIpc(deps: {
     // record 是本轮开始前的快照，不含刚追加的占位消息，正好作为历史上下文
     const messages = [...toLLMMessages(record.messages), { role: 'user' as const, content }];
 
-    const apiKey = needsConfig ? await deps.configStore.getDecryptedKey() : '';
+    const apiKey = await deps.configStore.getDecryptedKey();
     startRun({ run, provider, registry: deps.tools, config, apiKey: apiKey ?? '', messages });
     return { runId, assistantId };
   };
@@ -204,10 +203,7 @@ export function registerAgentIpc(deps: {
   ipcMain.handle(IPC.runsList, () => asIPCResult(() => listActiveRuns()));
 
   ipcMain.handle(IPC.configGet, () =>
-    asIPCResult(async () => ({
-      ...(await deps.configStore.get()),
-      mock: !needsConfig,
-    })),
+    asIPCResult(async () => deps.configStore.get()),
   );
 
   ipcMain.handle(
