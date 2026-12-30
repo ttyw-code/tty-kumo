@@ -15,7 +15,7 @@ export namespace _util {
 
 
 /**
- * Identifies a service of type `T`.
+ * 标识类型为 `T` 的服务。
  */
 export interface ServiceIdentifier<T> {
   (...args: any[]): void;
@@ -63,8 +63,8 @@ export const IInstantiationService = createDecorator<IInstantiationService>('ins
 
 
 /**
- * Given a list of arguments as a tuple, attempt to extract the leading, non-service arguments
- * to their own tuple.
+ * 给定一个元组形式的参数列表，尝试提取开头的非服务参数，
+ * 组成单独的元组。
  */
 export type GetLeadingNonServiceArgs<TArgs extends any[]> =
   TArgs extends [] ? []
@@ -76,32 +76,32 @@ export interface IInstantiationService {
   readonly _serviceBrand: undefined;
 
   /**
-   * Synchronously creates an instance that is denoted by the descriptor
+   * 同步创建由该描述符所表示的实例
    */
   createInstance<T>(descriptor: descriptors.SyncDescriptor0<T>): T;
   createInstance<Ctor extends new (...args: any[]) => unknown, R extends InstanceType<Ctor>>(ctor: Ctor, ...args: GetLeadingNonServiceArgs<ConstructorParameters<Ctor>>): R;
 
   /**
-   * Calls a function with a service accessor.
+   * 使用服务访问器调用一个函数。
    */
   invokeFunction<R, TS extends any[] = []>(fn: (accessor: ServicesAccessor, ...args: TS) => R, ...args: TS): R;
 
   /**
-   * Creates a child of this service which inherits all current services
-   * and adds/overwrites the given services.
+   * 创建此服务的子服务，继承当前所有服务，
+   * 并添加/覆盖给定的服务。
    *
-   * NOTE that the returned child is `disposable` and should be disposed when not used
-   * anymore. This will also dispose all the services that this service has created.
+   * 注意：返回的子服务是 `disposable`，不再使用时应释放它；
+   * 这也会释放本服务所创建的所有服务。
    */
   createChild(services: ServiceCollection, store?: DisposableStore): IInstantiationService;
 
   /**
-   * Disposes this instantiation service.
+   * 释放此实例化服务。
    *
-   * - Will dispose all services that this instantiation service has created.
-   * - Will dispose all its children but not its parent.
-   * - Will NOT dispose services-instances that this service has been created with
-   * - Will NOT dispose consumer-instances this service has created
+   * - 将释放此实例化服务创建的所有服务。
+   * - 将释放其所有子服务，但不释放其父服务。
+   * - 不会释放传入本服务的已创建服务实例
+   * - 不会释放本服务为调用方创建的实例
    */
   dispose(): void;
 }

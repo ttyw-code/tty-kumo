@@ -1,11 +1,6 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 import { CharCode } from '@/base/charCode.js';
-import { MarshalledId } from '@/base/static/marshallingIds.js';
-import * as paths from '@/base/static/path.js';
+import { MarshalledId } from '@/base/marshallingIds.js';
+import * as paths from '@/base/path.js';
 const isWindows = typeof process === 'object' && typeof process.platform === 'string' && process.platform === 'win32';
 
 const _schemePattern = /^\w[\w\d+.-]*$/;
@@ -14,12 +9,12 @@ const _doubleSlashStart = /^\/\//;
 
 function _validateUri(ret: URI, _strict?: boolean): void {
 
-  // scheme, must be set
+  // scheme，必须设置
   if (!ret.scheme && _strict) {
     throw new Error(`[UriError]: Scheme is missing: {scheme: "", authority: "${ret.authority}", path: "${ret.path}", query: "${ret.query}", fragment: "${ret.fragment}"}`);
   }
 
-  // scheme, https://tools.ietf.org/html/rfc3986#section-3.1
+  // scheme，https://tools.ietf.org/html/rfc3986#section-3.1
   // ALPHA *( ALPHA / DIGIT / "+" / "-" / "." )
   if (ret.scheme && !_schemePattern.test(ret.scheme)) {
     const matches = [...ret.scheme.matchAll(/[^\w\d+.-]/gu)];
@@ -29,11 +24,11 @@ function _validateUri(ret: URI, _strict?: boolean): void {
     throw new Error(`[UriError]: Scheme contains illegal characters.${detail} (len:${ret.scheme.length})`);
   }
 
-  // path, http://tools.ietf.org/html/rfc3986#section-3.3
-  // If a URI contains an authority component, then the path component
-  // must either be empty or begin with a slash ("/") character.  If a URI
-  // does not contain an authority component, then the path cannot begin
-  // with two slash characters ("//").
+  // path，http://tools.ietf.org/html/rfc3986#section-3.3
+  // 如果 URI 包含 authority 组件，则 path 组件
+  // 必须为空或以斜杠（"/"）字符开头。如果 URI
+  // 不包含 authority 组件，则 path 不能以
+  // 两个斜杠字符（"//"）开头。
   if (ret.path) {
     if (ret.authority) {
       if (!_singleSlashStart.test(ret.path)) {
@@ -47,10 +42,10 @@ function _validateUri(ret: URI, _strict?: boolean): void {
   }
 }
 
-// for a while we allowed uris *without* schemes and this is the migration
-// for them, e.g. an uri without scheme and without strict-mode warns and falls
-// back to the file-scheme. that should cause the least carnage and still be a
-// clear warning
+// 曾有一段时间我们允许不带 scheme 的 URI，这里是对它们的迁移处理，
+// 例如不带 scheme 且未开启严格模式的 URI 会发出警告并
+// 回退到 file scheme。这样造成的破坏最小，
+// 同时仍能给出明确的警告。
 function _schemeFix(scheme: string, _strict: boolean): string {
   if (!scheme && !_strict) {
     return 'file';
@@ -58,13 +53,13 @@ function _schemeFix(scheme: string, _strict: boolean): string {
   return scheme;
 }
 
-// implements a bit of https://tools.ietf.org/html/rfc3986#section-5
+// 部分实现 https://tools.ietf.org/html/rfc3986#section-5
 function _referenceResolution(scheme: string, path: string): string {
 
-  // the slash-character is our 'default base' as we don't
-  // support constructing URIs relative to other URIs. This
-  // also means that we alter and potentially break paths.
-  // see https://tools.ietf.org/html/rfc3986#section-5.1.4
+  // 斜杠字符是我们的"默认基准"，因为我们不支持
+  // 相对于其他 URI 构造 URI。这也意味着我们会修改
+  // 路径，并可能破坏原有路径。
+  // 参见 https://tools.ietf.org/html/rfc3986#section-5.1.4
   switch (scheme) {
     case 'https':
     case 'http':
@@ -84,10 +79,9 @@ const _slash = '/';
 const _regexp = /^(([^:/?#]+?):)?(\/\/([^/?#]*))?([^?#]*)(\?([^#]*))?(#(.*))?/;
 
 /**
- * Uniform Resource Identifier (URI) http://tools.ietf.org/html/rfc3986.
- * This class is a simple parser which creates the basic component parts
- * (http://tools.ietf.org/html/rfc3986#section-3) with minimal validation
- * and encoding.
+ * 统一资源标识符（URI）http://tools.ietf.org/html/rfc3986。
+ * 本类是一个简单的解析器，以最少的校验和编码创建 URI 的基本组成部分
+ * （http://tools.ietf.org/html/rfc3986#section-3）。
  *
  * ```txt
  *       foo://example.com:8042/over/there?name=ferret#nose
@@ -119,29 +113,29 @@ export class URI implements UriComponents {
   }
 
   /**
-   * scheme is the 'http' part of 'http://www.example.com/some/path?query#fragment'.
-   * The part before the first colon.
+   * scheme 是 'http://www.example.com/some/path?query#fragment' 中的 'http' 部分，
+   * 即第一个冒号之前的部分。
    */
   readonly scheme: string;
 
   /**
-   * authority is the 'www.example.com' part of 'http://www.example.com/some/path?query#fragment'.
-   * The part between the first double slashes and the next slash.
+   * authority 是 'http://www.example.com/some/path?query#fragment' 中的 'www.example.com' 部分，
+   * 即第一组双斜杠与下一个斜杠之间的部分。
    */
   readonly authority: string;
 
   /**
-   * path is the '/some/path' part of 'http://www.example.com/some/path?query#fragment'.
+   * path 是 'http://www.example.com/some/path?query#fragment' 中的 '/some/path' 部分。
    */
   readonly path: string;
 
   /**
-   * query is the 'query' part of 'http://www.example.com/some/path?query#fragment'.
+   * query 是 'http://www.example.com/some/path?query#fragment' 中的 'query' 部分。
    */
   readonly query: string;
 
   /**
-   * fragment is the 'fragment' part of 'http://www.example.com/some/path?query#fragment'.
+   * fragment 是 'http://www.example.com/some/path?query#fragment' 中的 'fragment' 部分。
    */
   readonly fragment: string;
 
@@ -166,8 +160,8 @@ export class URI implements UriComponents {
       this.path = schemeOrData.path || _empty;
       this.query = schemeOrData.query || _empty;
       this.fragment = schemeOrData.fragment || _empty;
-      // no validation because it's this URI
-      // that creates uri components.
+      // 无需校验，因为这些 URI 组件
+      // 正是由本 URI 创建的。
       // _validateUri(this);
     } else {
       this.scheme = _schemeFix(schemeOrData, _strict);
@@ -180,20 +174,20 @@ export class URI implements UriComponents {
     }
   }
 
-  // ---- filesystem path -----------------------
+  // ---- 文件系统路径 -----------------------
 
   /**
-   * Returns a string representing the corresponding file system path of this URI.
-   * Will handle UNC paths, normalizes windows drive letters to lower-case, and uses the
-   * platform specific path separator.
+   * 返回一个字符串，表示此 URI 对应的文件系统路径。
+   * 会处理 UNC 路径，将 Windows 盘符规范化为小写，并使用
+   * 平台特定的路径分隔符。
    *
-   * * Will *not* validate the path for invalid characters and semantics.
-   * * Will *not* look at the scheme of this URI.
-   * * The result shall *not* be used for display purposes but for accessing a file on disk.
+   * * *不会*校验路径中的非法字符及语义。
+   * * *不会*查看此 URI 的 scheme。
+   * * 结果*不应*用于显示，而应仅用于访问磁盘上的文件。
    *
    *
-   * The *difference* to `URI#path` is the use of the platform specific separator and the handling
-   * of UNC paths. See the below sample of a file-uri with an authority (UNC path).
+   * 与 `URI#path` 的*区别*在于使用平台特定的分隔符以及
+   * 对 UNC 路径的处理。下面是一个带 authority 的 file-uri（UNC 路径）示例。
    *
    * ```ts
     const u = URI.parse('file://server/c$/folder/file.txt')
@@ -202,9 +196,9 @@ export class URI implements UriComponents {
     u.fsPath === '\\server\c$\folder\file.txt'
   ```
    *
-   * Using `URI#path` to read a file (using fs-apis) would not be enough because parts of the path,
-   * namely the server name, would be missing. Therefore `URI#fsPath` exists - it's sugar to ease working
-   * with URIs that represent files on disk (`file` scheme).
+   * 仅用 `URI#path` 读取文件（通过 fs API）是不够的，因为路径的一部分
+   * 即服务器名会缺失。因此提供了 `URI#fsPath` —— 它是语法糖，方便处理
+   * 表示磁盘上文件的 URI（`file` scheme）。
    */
   get fsPath(): string {
     // if (this.scheme !== 'file') {
@@ -213,7 +207,7 @@ export class URI implements UriComponents {
     return uriToFsPath(this, false);
   }
 
-  // ---- modify to new -------------------------
+  // ---- 构造新 URI -------------------------
 
   with(change: { scheme?: string; authority?: string | null; path?: string | null; query?: string | null; fragment?: string | null; }): URI {
 
@@ -260,13 +254,13 @@ export class URI implements UriComponents {
     return new Uri(scheme, authority, path, query, fragment);
   }
 
-  // ---- parse & validate ------------------------
+  // ---- 解析与校验 ------------------------
 
   /**
-   * Creates a new URI from a string, e.g. `http://www.example.com/some/path`,
-   * `file:///usr/home`, or `scheme:with/path`.
+   * 根据字符串创建一个新的 URI，例如 `http://www.example.com/some/path`、
+   * `file:///usr/home` 或 `scheme:with/path`。
    *
-   * @param value A string which represents an URI (see `URI#toString`).
+   * @param value 表示 URI 的字符串（参见 `URI#toString`）。
    */
   static parse(value: string, _strict: boolean = false): URI {
     const match = _regexp.exec(value);
@@ -284,13 +278,13 @@ export class URI implements UriComponents {
   }
 
   /**
-   * Creates a new URI from a file system path, e.g. `c:\my\files`,
-   * `/usr/home`, or `\\server\share\some\path`.
+   * 根据文件系统路径创建一个新的 URI，例如 `c:\my\files`、
+   * `/usr/home` 或 `\\server\share\some\path`。
    *
-   * The *difference* between `URI#parse` and `URI#file` is that the latter treats the argument
-   * as path, not as stringified-uri. E.g. `URI.file(path)` is **not the same as**
-   * `URI.parse('file://' + path)` because the path might contain characters that are
-   * interpreted (# and ?). See the following sample:
+   * `URI#parse` 与 `URI#file` 的*区别*在于后者将参数视为路径，
+   * 而非字符串化的 URI。例如 `URI.file(path)` **不等同于**
+   * `URI.parse('file://' + path)`，因为路径可能包含会被特殊解释的字符
+   * （# 和 ?）。示例如下：
    * ```ts
   const good = URI.file('/coding/c#/project1');
   good.scheme === 'file';
@@ -302,21 +296,21 @@ export class URI implements UriComponents {
   bad.fragment === '/project1';
   ```
    *
-   * @param path A file system path (see `URI#fsPath`)
+   * @param path 文件系统路径（参见 `URI#fsPath`）
    */
   static file(path: string): URI {
 
     let authority = _empty;
 
-    // normalize to fwd-slashes on windows,
-    // on other systems bwd-slashes are valid
-    // filename character, eg /f\oo/ba\r.txt
+    // 在 Windows 上规范化为正斜杠，
+    // 在其他系统上反斜杠是合法的文件名字符，
+    // 例如 /f\oo/ba\r.txt
     if (isWindows) {
       path = path.replace(/\\/g, _slash);
     }
 
-    // check for authority as used in UNC shares
-    // or use the path as given
+    // 检查是否存在 UNC 共享中使用的 authority，
+    // 否则直接使用给定的路径
     if (path[0] === _slash && path[1] === _slash) {
       const idx = path.indexOf(_slash, 2);
       if (idx === -1) {
@@ -332,11 +326,10 @@ export class URI implements UriComponents {
   }
 
   /**
-   * Creates new URI from uri components.
+   * 根据 URI 组成部分创建新的 URI。
    *
-   * Unless `strict` is `true` the scheme is defaults to be `file`. This function performs
-   * validation and should be used for untrusted uri components retrieved from storage,
-   * user input, command arguments etc
+   * 除非 `strict` 为 `true`，否则 scheme 默认为 `file`。此函数会执行
+   * 校验，适用于从存储、用户输入、命令参数等处获取的不可信 URI 组件。
    */
   static from(components: UriComponents, strict?: boolean): URI {
     const result = new Uri(
@@ -351,11 +344,11 @@ export class URI implements UriComponents {
   }
 
   /**
-   * Join a URI path with path fragments and normalizes the resulting path.
+   * 将路径片段拼接到 URI 路径上，并对结果路径进行规范化。
    *
-   * @param uri The input URI.
-   * @param pathFragment The path fragment to add to the URI path.
-   * @returns The resulting URI.
+   * @param uri 输入的 URI。
+   * @param pathFragment 要添加到 URI 路径的路径片段。
+   * @returns 得到的 URI。
    */
   static joinPath(uri: URI, ...pathFragment: string[]): URI {
     if (!uri.path) {
@@ -370,18 +363,17 @@ export class URI implements UriComponents {
     return uri.with({ path: newPath });
   }
 
-  // ---- printing/externalize ---------------------------
+  // ---- 序列化/外部化 ---------------------------
 
   /**
-   * Creates a string representation for this URI. It's guaranteed that calling
-   * `URI.parse` with the result of this function creates an URI which is equal
-   * to this URI.
+   * 为此 URI 创建字符串表示。保证将本函数的返回值传给
+   * `URI.parse` 后得到的 URI 与此 URI 相等。
    *
-   * * The result shall *not* be used for display purposes but for externalization or transport.
-   * * The result will be encoded using the percentage encoding and encoding happens mostly
-   * ignore the scheme-specific encoding rules.
+   * * 结果*不应*用于显示，而应仅用于外部化或传输。
+   * * 结果将使用百分号编码，且编码时基本忽略
+   * 特定于 scheme 的编码规则。
    *
-   * @param skipEncoding Do not encode the result, default is `false`
+   * @param skipEncoding 不对结果编码，默认为 `false`
    */
   toString(skipEncoding: boolean = false): string {
     return _asFormatted(this, skipEncoding);
@@ -392,14 +384,14 @@ export class URI implements UriComponents {
   }
 
   /**
-   * A helper function to revive URIs.
+   * 用于还原 URI 的辅助函数。
    *
-   * **Note** that this function should only be used when receiving URI#toJSON generated data
-   * and that it doesn't do any validation. Use {@link URI.from} when received "untrusted"
-   * uri components such as command arguments or data from storage.
+   * **注意**此函数只应在接收 URI#toJSON 生成的数据时使用，
+   * 且不做任何校验。若收到"不可信"的 URI 组件（如命令参数或存储中的数据），
+   * 请使用 {@link URI.from}。
    *
-   * @param data The URI components or URI to revive.
-   * @returns The revived URI or undefined or null.
+   * @param data 要还原的 URI 组件或 URI。
+   * @returns 还原后的 URI，或 undefined、null。
    */
   static revive(data: UriComponents | URI): URI;
   static revive(data: UriComponents | URI | undefined): URI | undefined;
@@ -451,7 +443,7 @@ interface UriState extends UriComponents {
 
 const _pathSepMarker = isWindows ? 1 : undefined;
 
-// This class exists so that URI is compatible with vscode.Uri (API).
+// 此类的存在是为了让 URI 与 vscode.Uri（API）兼容。
 class Uri extends URI {
 
   _formatted: string | null = null;
@@ -471,7 +463,7 @@ class Uri extends URI {
       }
       return this._formatted;
     } else {
-      // we don't cache that
+      // 不缓存这种情况
       return _asFormatted(this, true);
     }
   }
@@ -481,7 +473,7 @@ class Uri extends URI {
     const res = <UriState>{
       $mid: MarshalledId.Uri
     };
-    // cached state
+    // 缓存的状态
     if (this._fsPath) {
       res.fsPath = this._fsPath;
       res._sep = _pathSepMarker;
@@ -489,14 +481,14 @@ class Uri extends URI {
     if (this._formatted) {
       res.external = this._formatted;
     }
-    //--- uri components
+    //--- URI 组件
     if (this.path) {
       res.path = this.path;
     }
     // TODO
-    // this isn't correct and can violate the UriComponents contract but
-    // this is part of the vscode.Uri API and we shouldn't change how that
-    // works anymore
+    // 这并不正确，且可能违反 UriComponents 的约定，
+    // 但这是 vscode.Uri API 的一部分，不应再改变
+    // 其既有行为
     if (this.scheme) {
       res.scheme = this.scheme;
     }
@@ -513,9 +505,9 @@ class Uri extends URI {
   }
 }
 
-// reserved characters: https://tools.ietf.org/html/rfc3986#section-2.2
+// 保留字符：https://tools.ietf.org/html/rfc3986#section-2.2
 const encodeTable: { [ch: number]: string; } = {
-  [CharCode.Colon]: '%3A', // gen-delims
+  [CharCode.Colon]: '%3A', // 通用分隔符
   [CharCode.Slash]: '%2F',
   [CharCode.QuestionMark]: '%3F',
   [CharCode.Hash]: '%23',
@@ -523,7 +515,7 @@ const encodeTable: { [ch: number]: string; } = {
   [CharCode.CloseSquareBracket]: '%5D',
   [CharCode.AtSign]: '%40',
 
-  [CharCode.ExclamationMark]: '%21', // sub-delims
+  [CharCode.ExclamationMark]: '%21', // 子分隔符
   [CharCode.DollarSign]: '%24',
   [CharCode.Ampersand]: '%26',
   [CharCode.SingleQuote]: '%27',
@@ -545,7 +537,7 @@ function encodeURIComponentFast(uriComponent: string, isPath: boolean, isAuthori
   for (let pos = 0; pos < uriComponent.length; pos++) {
     const code = uriComponent.charCodeAt(pos);
 
-    // unreserved characters: https://tools.ietf.org/html/rfc3986#section-2.3
+    // 非保留字符：https://tools.ietf.org/html/rfc3986#section-2.3
     if (
       (code >= CharCode.a && code <= CharCode.z)
       || (code >= CharCode.A && code <= CharCode.Z)
@@ -559,37 +551,37 @@ function encodeURIComponentFast(uriComponent: string, isPath: boolean, isAuthori
       || (isAuthority && code === CharCode.CloseSquareBracket)
       || (isAuthority && code === CharCode.Colon)
     ) {
-      // check if we are delaying native encode
+      // 检查是否正在延迟使用原生编码
       if (nativeEncodePos !== -1) {
         res += encodeURIComponent(uriComponent.substring(nativeEncodePos, pos));
         nativeEncodePos = -1;
       }
-      // check if we write into a new string (by default we try to return the param)
+      // 检查是否需要写入新字符串（默认尝试直接返回参数）
       if (res !== undefined) {
         res += uriComponent.charAt(pos);
       }
 
     } else {
-      // encoding needed, we need to allocate a new string
+      // 需要编码，须分配新字符串
       if (res === undefined) {
         res = uriComponent.substr(0, pos);
       }
 
-      // check with default table first
+      // 先查默认编码表
       const escaped = encodeTable[code];
       if (escaped !== undefined) {
 
-        // check if we are delaying native encode
+        // 检查是否正在延迟使用原生编码
         if (nativeEncodePos !== -1) {
           res += encodeURIComponent(uriComponent.substring(nativeEncodePos, pos));
           nativeEncodePos = -1;
         }
 
-        // append escaped variant to result
+        // 将转义后的结果追加到结果字符串
         res += escaped;
 
       } else if (nativeEncodePos === -1) {
-        // use native encode only when needed
+        // 仅在需要时使用原生编码
         nativeEncodePos = pos;
       }
     }
@@ -621,13 +613,13 @@ function encodeURIComponentMinimal(path: string): string {
 }
 
 /**
- * Compute `fsPath` for the given uri
+ * 计算给定 uri 的 `fsPath`
  */
 export function uriToFsPath(uri: URI, keepDriveLetterCasing: boolean): string {
 
   let value: string;
   if (uri.authority && uri.path.length > 1 && uri.scheme === 'file') {
-    // unc path: file://shares/c$/far/boo
+    // UNC 路径：file://shares/c$/far/boo
     value = `//${uri.authority}${uri.path}`;
   } else if (
     uri.path.charCodeAt(0) === CharCode.Slash
@@ -635,13 +627,13 @@ export function uriToFsPath(uri: URI, keepDriveLetterCasing: boolean): string {
     && uri.path.charCodeAt(2) === CharCode.Colon
   ) {
     if (!keepDriveLetterCasing) {
-      // windows drive letter: file:///c:/far/boo
+      // Windows 盘符：file:///c:/far/boo
       value = uri.path[1].toLowerCase() + uri.path.substr(2);
     } else {
       value = uri.path.substr(1);
     }
   } else {
-    // other path
+    // 其他路径
     value = uri.path;
   }
   if (isWindows) {
@@ -651,7 +643,7 @@ export function uriToFsPath(uri: URI, keepDriveLetterCasing: boolean): string {
 }
 
 /**
- * Create the external version of a uri
+ * 创建 uri 的外部化字符串形式
  */
 function _asFormatted(uri: URI, skipEncoding: boolean): string {
 
@@ -697,7 +689,7 @@ function _asFormatted(uri: URI, skipEncoding: boolean): string {
     }
   }
   if (path) {
-    // lower-case windows drive letters in /C:/fff or C:/fff
+    // 将 /C:/fff 或 C:/fff 中的 Windows 盘符转为小写
     if (path.length >= 3 && path.charCodeAt(0) === CharCode.Slash && path.charCodeAt(2) === CharCode.Colon) {
       const code = path.charCodeAt(1);
       if (code >= CharCode.A && code <= CharCode.Z) {
@@ -709,7 +701,7 @@ function _asFormatted(uri: URI, skipEncoding: boolean): string {
         path = `${String.fromCharCode(code + 32)}:${path.substr(2)}`; // "/c:".length === 3
       }
     }
-    // encode the rest of the path
+    // 编码路径的其余部分
     res += encoder(path, true, false);
   }
   if (query) {
@@ -723,7 +715,7 @@ function _asFormatted(uri: URI, skipEncoding: boolean): string {
   return res;
 }
 
-// --- decode
+// --- 解码
 
 function decodeURIComponentGraceful(str: string): string {
   try {
@@ -747,7 +739,7 @@ function percentDecode(str: string): string {
 }
 
 /**
- * Mapped-type that replaces all occurrences of URI with UriComponents
+ * 将所有出现的 URI 替换为 UriComponents 的映射类型
  */
 export type UriDto<T> = { [K in keyof T]: T[K] extends URI
   ? UriComponents

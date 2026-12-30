@@ -1,4 +1,4 @@
-import { app } from 'electron';
+import { getAppRoot } from '@/base/platform';
 import fs from 'fs';
 import path from 'path';
 import { Worker } from 'worker_threads';
@@ -15,7 +15,7 @@ export function launchWorker(options: WorkerLauncherOptions = {}): Worker {
 }
 
 function resolveWorkerPath(): string {
-  const root = app.isPackaged ? app.getAppPath() : process.cwd();
+  const root = getAppRoot();
   for (const relative of DEFAULT_WORKER_CANDIDATES) {
     const full = path.join(root, relative);
     if (fs.existsSync(full)) {

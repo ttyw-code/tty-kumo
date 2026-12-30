@@ -1,9 +1,6 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 import * as nls from '@/nls.js';
+import { app } from 'electron';
+import path from 'path';
 
 export const LANGUAGE_DEFAULT = 'en';
 
@@ -28,11 +25,10 @@ export interface IProcessEnvironment {
 }
 
 /**
- * This interface is intentionally not identical to node.js
- * process because it also works in sandboxed environments
- * where the process object is implemented differently. We
- * define the properties here that we need for `platform`
- * to work and nothing else.
+ * 此接口刻意不与 node.js 的 process 完全相同，因为它
+ * 也适用于沙箱环境，那里的 process 对象实现方式不同。
+ * 我们在此只定义 `platform` 正常工作所需的属性，
+ * 不多定义其他任何属性。
  */
 export interface INodeProcess {
   platform: string;
@@ -53,10 +49,10 @@ const $globalThis: any = globalThis;
 
 let nodeProcess: INodeProcess | undefined = undefined;
 if (typeof $globalThis.vscode !== 'undefined' && typeof $globalThis.vscode.process !== 'undefined') {
-  // Native environment (sandboxed)
+  // 原生环境（沙箱）
   nodeProcess = $globalThis.vscode.process;
 } else if (typeof process !== 'undefined' && typeof process?.versions?.node === 'string') {
-  // Native environment (non-sandboxed)
+  // 原生环境（非沙箱）
   nodeProcess = process;
 }
 
@@ -70,7 +66,7 @@ interface INavigator {
 }
 declare const navigator: INavigator;
 
-// Native environment
+// 原生环境
 if (typeof nodeProcess === 'object') {
   _isWindows = (nodeProcess.platform === 'win32');
   _isMacintosh = (nodeProcess.platform === 'darwin');
@@ -94,7 +90,7 @@ if (typeof nodeProcess === 'object') {
   _isNative = true;
 }
 
-// Web environment
+// Web 环境
 else if (typeof navigator === 'object' && !isElectronRenderer) {
   _userAgent = navigator.userAgent;
   _isWindows = _userAgent.indexOf('Windows') >= 0;
@@ -108,7 +104,7 @@ else if (typeof navigator === 'object' && !isElectronRenderer) {
   _platformLocale = _locale;
 }
 
-// Unknown environment
+// 未知环境
 else {
   console.error('Unable to resolve platform.');
 }
@@ -151,17 +147,16 @@ export const webWorkerOrigin = isWebWorker ? $globalThis.origin : undefined;
 export const isIOS = _isIOS;
 export const isMobile = _isMobile;
 /**
- * Whether we run inside a CI environment, such as
- * GH actions or Azure Pipelines.
+ * 是否运行在 CI 环境中，例如
+ * GH actions 或 Azure Pipelines。
  */
 export const isCI = _isCI;
 export const platform = _platform;
 export const userAgent = _userAgent;
 
 /**
- * The language used for the user interface. The format of
- * the string is all lower case (e.g. zh-tw for Traditional
- * Chinese or de for German)
+ * 用户界面使用的语言。字符串格式为全小写
+ * （例如 zh-tw 表示繁体中文，de 表示德语）。
  */
 export const language = _language;
 
@@ -187,33 +182,32 @@ export namespace Language {
 }
 
 /**
- * Desktop: The OS locale or the locale specified by --locale or `argv.json`.
- * Web: matches `platformLocale`.
+ * 桌面端：操作系统区域设置，或由 --locale 或 `argv.json` 指定的区域设置。
+ * Web 端：与 `platformLocale` 一致。
  *
- * The UI is not necessarily shown in the provided locale.
+ * 界面不一定以所指定的区域设置显示。
  */
 export const locale = _locale;
 
 /**
- * This will always be set to the OS/browser's locale regardless of
- * what was specified otherwise. The format of the string is all
- * lower case (e.g. zh-tw for Traditional Chinese). The UI is not
- * necessarily shown in the provided locale.
+ * 无论其他处如何指定，此项始终设为操作系统/浏览器的区域设置。
+ * 字符串格式为全小写（例如 zh-tw 表示繁体中文）。
+ * 界面不一定以该区域设置显示。
  */
 export const platformLocale = _platformLocale;
 
 /**
- * The translations that are available through language packs.
+ * 通过语言包提供的可用翻译。
  */
 export const translationsConfigFile = _translationsConfigFile;
 
 export const setTimeout0IsFaster = (typeof $globalThis.postMessage === 'function' && !$globalThis.importScripts);
 
 /**
- * See https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#:~:text=than%204%2C%20then-,set%20timeout%20to%204,-.
+ * 参见 https://html.spec.whatwg.org/multipage/timers-and-user-prompts.html#:~:text=than%204%2C%20then-,set%20timeout%20to%204,-.
  *
- * Works similarly to `setTimeout(0)` but doesn't suffer from the 4ms artificial delay
- * that browsers set when the nesting level is > 5.
+ * 行为与 `setTimeout(0)` 类似，但不受浏览器在嵌套层级 > 5 时
+ * 强加的 4ms 人为延迟影响。
  */
 export const setTimeout0 = (() => {
   if (setTimeout0IsFaster) {
@@ -278,4 +272,35 @@ export const hasElectronUserAgent = !!(userAgent && userAgent.indexOf('Electron'
 
 export function isTahoeOrNewer(osVersion: string): boolean {
   return parseFloat(osVersion) >= 25;
+}
+
+// --- Electron 应用级平台工具 ---
+// 全部惰性访问 app，避免在非主进程环境（渲染端 / 单测）import 本模块时依赖 app 就绪。
+
+/** Windows 任务栏分组用的 AppUserModelID，与 electron-builder.yml 的 appId 一致 */
+export const APP_USER_MODEL_ID = 'com.tty.kumo';
+
+/** 应用是否处于打包态（dev 下为 false） */
+export function isPackaged(): boolean {
+  return app.isPackaged;
+}
+
+/** 应用根目录：打包态为 asar 路径，开发态为工作目录（用于定位包内代码与产物） */
+export function getAppRoot(): string {
+  return app.isPackaged ? app.getAppPath() : process.cwd();
+}
+
+/** 资源根目录：打包态为 resources/（extraResources 落点），开发态为工作目录 */
+export function getResourcesRoot(): string {
+  return app.isPackaged ? (globalThis.process as NodeJS.Process).resourcesPath : process.cwd();
+}
+
+/** 当前平台的应用图标文件名 */
+export function getIconFileName(): string {
+  return isMacintosh ? 'brain.icns' : isLinux ? 'brain.png' : 'brain.ico';
+}
+
+/** 当前平台的应用图标绝对路径，供窗口与托盘共用 */
+export function getIconPath(): string {
+  return path.join(getResourcesRoot(), 'build', 'icons', getIconFileName());
 }

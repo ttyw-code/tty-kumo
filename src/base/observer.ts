@@ -34,7 +34,8 @@ export class PubSub {
     };
   }
 
-  /**     * 订阅一次主题，触发后自动取消订阅
+  /**
+   * 订阅一次主题，触发后自动取消订阅
    * @param topic 主题名称
    * @param callback 回调函数
    */
@@ -46,7 +47,8 @@ export class PubSub {
     return disposable;
   }
 
-  /**     * 向指定主题发布消息
+  /**
+   * 向指定主题发布消息
    * @param topic 主题名称
    * @param data 数据
    */
@@ -81,6 +83,7 @@ const enum ObserverEventType {
 }
 
 const sub = new PubSub();
+/** 订阅观察者事件（add/remove/update），返回可取消订阅的 IDisposable */
 export function onObserverEvent<T>(type: ObserverEventType, callback: (data: T) => void): IDisposable {
   return sub.subscribe<T>(type, callback);
 }

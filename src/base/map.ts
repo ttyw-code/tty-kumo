@@ -1,4 +1,4 @@
-import { URI } from '@/base/static/uri.js';
+import { URI } from '@/base/uri.js';
 
 
 interface ResourceMapKeyFn {
@@ -13,6 +13,7 @@ function isEntries<T>(arg: ResourceMap<T> | ResourceMapKeyFn | readonly (readonl
   return Array.isArray(arg);
 }
 
+/** 以 URI 为键的 Map；默认用 uri.toString() 作键，可传自定义归一化函数 */
 export class ResourceMap<T> implements Map<URI, T> {
 
   private static readonly defaultToKey = (resource: URI) => resource.toString();
@@ -24,21 +25,21 @@ export class ResourceMap<T> implements Map<URI, T> {
 
   /**
    *
-   * @param toKey Custom uri identity function, e.g use an existing `IExtUri#getComparison`-util
+   * @param toKey 自定义的 URI 身份判定函数，例如使用现有的 `IExtUri#getComparison` 工具
    */
   constructor(toKey?: ResourceMapKeyFn);
 
   /**
    *
-   * @param other Another resource which this maps is created from
-   * @param toKey Custom uri identity function, e.g use an existing `IExtUri#getComparison`-util
+   * @param other 创建此 Map 所依据的另一个资源
+   * @param toKey 自定义的 URI 身份判定函数，例如使用现有的 `IExtUri#getComparison` 工具
    */
   constructor(other?: ResourceMap<T>, toKey?: ResourceMapKeyFn);
 
   /**
    *
-   * @param other Another resource which this maps is created from
-   * @param toKey Custom uri identity function, e.g use an existing `IExtUri#getComparison`-util
+   * @param other 创建此 Map 所依据的另一个资源
+   * @param toKey 自定义的 URI 身份判定函数，例如使用现有的 `IExtUri#getComparison` 工具
    */
   constructor(entries?: readonly (readonly [URI, T])[], toKey?: ResourceMapKeyFn);
 

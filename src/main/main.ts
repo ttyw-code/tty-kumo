@@ -7,6 +7,7 @@ import { launchWorker } from '@/main/database/worker-launcher';
 import { DBPersister } from '@/main/database/persister';
 import type { IDBPersister } from '@/main/database/types';
 import { createTray } from '@/main/tray';
+import { APP_USER_MODEL_ID, getAppRoot, getIconPath, isWindows } from '@/base/platform';
 import { registerAgentIpc, type AgentIpcHandle } from '@/main/agent/ipc';
 import { AgentConfigStore } from '@/main/agent/config';
 import { OpenAIProvider } from '@/main/agent/llm/openai';
@@ -34,6 +35,11 @@ class Application {
       return;
     }
     Menu.setApplicationMenu(null);  //在onReady前触发
+    // Windows 任务栏按 AppUserModelID 分组；dev 下进程是 electron.exe，
+    // 不设 AUMID 会归到 Electron 组并显示官方图标。与 electron-builder.yml 的 appId 保持一致。
+    if (isWindows) {
+      app.setAppUserModelId(APP_USER_MODEL_ID);
+    }
     app.disableHardwareAcceleration();
     this.registerAppListeners();
     app.whenReady().then(() => this.init());
@@ -140,8 +146,7 @@ class Application {
   }
 
   private getPreloadPath(): string | null {
-    const root = app.isPackaged ? app.getAppPath() : process.cwd();
-    const preload = path.join(root, 'out/src/main/preload.mjs');
+    const preload = path.join(getAppRoot(), 'out/src/main/preload.mjs');
     if (!fs.existsSync(preload)) {
       console.warn('Preload not found:', preload);
       return null;
@@ -164,6 +169,7 @@ class Application {
       frame: false,
       transparent: true,
       resizable: false,
+      icon: getIconPath(),
       webPreferences: {
         preload: preloadPath,
         nodeIntegration: true,

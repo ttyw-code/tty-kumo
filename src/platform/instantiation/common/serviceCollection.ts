@@ -1,11 +1,7 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 import { ServiceIdentifier } from './instantiation.js';
 import { SyncDescriptor } from './descriptors.js';
 
+/** 服务注册表：把 ServiceIdentifier 映射到实例或描述符 */
 export class ServiceCollection {
 
 	private _entries = new Map<ServiceIdentifier<any>, any>();

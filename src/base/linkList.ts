@@ -1,8 +1,3 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 class Node<E> {
 
   static readonly Undefined = new Node<unknown>(undefined);
@@ -18,6 +13,7 @@ class Node<E> {
   }
 }
 
+/** 双向链表：头尾插入 O(1)，push/unshift 返回移除该节点的函数 */
 export class LinkedList<E> {
 
   private _first: Node<E> | typeof Node.Undefined = Node.Undefined;
@@ -28,6 +24,7 @@ export class LinkedList<E> {
     return this._size;
   }
 
+  /** 链表是否为空 */
   isEmpty(): boolean {
     return this._first === Node.Undefined;
   }
@@ -46,14 +43,17 @@ export class LinkedList<E> {
     this._size = 0;
   }
 
+  /** 在头部插入元素，返回移除该元素的函数 */
   unshift(element: E): () => void {
     return this._insert(element, false);
   }
 
+  /** 在尾部插入元素，返回移除该元素的函数 */
   push(element: E): () => void {
     return this._insert(element, true);
   }
 
+  /** 内部插入实现，atTheEnd 决定头插或尾插 */
   private _insert(element: E, atTheEnd: boolean): () => void {
     const newNode = new Node(element);
     if (this._first === Node.Undefined) {
@@ -116,28 +116,28 @@ export class LinkedList<E> {
 
   private _remove(node: Node<E> | typeof Node.Undefined): void {
     if (node.prev !== Node.Undefined && node.next !== Node.Undefined) {
-      // middle
+      // 中间节点
       const anchor = node.prev;
       anchor.next = node.next;
       node.next.prev = anchor;
 
     } else if (node.prev === Node.Undefined && node.next === Node.Undefined) {
-      // only node
+      // 唯一节点
       this._first = Node.Undefined;
       this._last = Node.Undefined;
 
     } else if (node.next === Node.Undefined) {
-      // last
+      // 尾节点
       this._last = this._last.prev!;
       this._last.next = Node.Undefined;
 
     } else if (node.prev === Node.Undefined) {
-      // first
+      // 头节点
       this._first = this._first.next!;
       this._first.prev = Node.Undefined;
     }
 
-    // done
+    // 完成
     this._size -= 1;
   }
 

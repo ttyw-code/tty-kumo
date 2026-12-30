@@ -1,8 +1,3 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 import { GlobalIdleValue } from '@/base/async.js';
 import type { Event } from '@/base/event.js';
 import { DisposableStore, dispose, IDisposable, isDisposable, toDisposable } from '@/base/lifecycle.js';
@@ -16,7 +11,7 @@ import { LinkedList } from '@/base/linkList.js';
 
 // Event<T> 统一由 @/base/event 提供，此处不再重复定义
 
-// TRACING
+// 追踪
 const _enableAllTracing = false
   // || "TRUE" // DO NOT CHECK IN!
   ;
@@ -28,6 +23,7 @@ class CyclicDependencyError extends Error {
   }
 }
 
+/** 依赖注入容器：根据描述符创建服务与对象，自动解析构造参数依赖 */
 export class InstantiationService implements IInstantiationService {
 
   declare readonly _serviceBrand: undefined;
@@ -53,11 +49,11 @@ export class InstantiationService implements IInstantiationService {
   dispose(): void {
     if (!this._isDisposed) {
       this._isDisposed = true;
-      // dispose all child services
+      // 释放所有子服务
       dispose(this._children);
       this._children.clear();
 
-      // dispose all services created by this service
+      // 释放此服务创建的所有服务
       for (const candidate of this._servicesToMaybeDispose) {
         if (isDisposable(candidate)) {
           candidate.dispose();
@@ -136,7 +132,7 @@ export class InstantiationService implements IInstantiationService {
 
   private _createInstance<T>(ctor: any, args: unknown[] = [], _trace: Trace): T {
 
-    // arguments defined by service decorators
+    // 由服务装饰器定义的参数
     const serviceDependencies = _util.getServiceDependencies(ctor).sort((a, b) => a.index - b.index);
     const serviceArgs: unknown[] = [];
     for (const dependency of serviceDependencies) {
@@ -155,7 +151,7 @@ export class InstantiationService implements IInstantiationService {
 
     const firstServiceArgPos = serviceDependencies.length > 0 ? serviceDependencies[0].index : args.length;
 
-    // check for argument mismatches, adjust static args if needed
+    // 检查参数是否不匹配，必要时调整静态参数
     if (args.length !== firstServiceArgPos) {
       console.trace(`[createInstance] First service dependency of ${ctor.name} at position ${firstServiceArgPos + 1} conflicts with ${args.length} static arguments`);
 
@@ -167,7 +163,7 @@ export class InstantiationService implements IInstantiationService {
       }
     }
 
-    // now create the instance
+    // 现在创建实例
     return Reflect.construct<any, T>(ctor, args.concat(serviceArgs));
   }
 
@@ -236,12 +232,12 @@ export class InstantiationService implements IInstantiationService {
 
       graph.lookupOrInsertNode(item);
 
-      // a weak but working heuristic for cycle checks
+      // 一种简单但可用的环检测启发式方法
       if (cycleCount++ > 1000) {
         throw new CyclicDependencyError(graph);
       }
 
-      // check all dependencies for existence and if they need to be created first
+      // 检查所有依赖是否存在，以及是否需要先创建
       for (const dependency of _util.getServiceDependencies(item.desc.ctor)) {
 
         const instanceOrDesc = this._getServiceInstanceOrDescriptor(dependency.id);
@@ -249,7 +245,7 @@ export class InstantiationService implements IInstantiationService {
           this._throwIfStrict(`[createInstance] ${id} depends on ${dependency.id} which is NOT registered.`, true);
         }
 
-        // take note of all service dependencies
+        // 记录所有服务依赖关系
         this._globalGraph?.insertEdge(String(item.id), String(dependency.id));
 
         if (instanceOrDesc instanceof SyncDescriptor) {
@@ -263,8 +259,8 @@ export class InstantiationService implements IInstantiationService {
     while (true) {
       const roots = graph.roots();
 
-      // if there is no more roots but still
-      // nodes in the graph we have a cycle
+      // 若已无根节点但图中仍有节点，
+      // 则说明存在环
       if (roots.length === 0) {
         if (!graph.isEmpty()) {
           throw new CyclicDependencyError(graph);
@@ -273,12 +269,12 @@ export class InstantiationService implements IInstantiationService {
       }
 
       for (const { data } of roots) {
-        // Repeat the check for this still being a service sync descriptor. That's because
-        // instantiating a dependency might have side-effect and recursively trigger instantiation
-        // so that some dependencies are now fullfilled already.
+        // 再次检查它是否仍是服务同步描述符。因为
+        // 实例化某个依赖可能产生副作用并递归触发实例化，
+        // 使得某些依赖此时已被填充为实例。
         const instanceOrDesc = this._getServiceInstanceOrDescriptor(data.id);
         if (instanceOrDesc instanceof SyncDescriptor) {
-          // create instance and overwrite the service collections
+          // 创建实例并覆盖服务集合中的条目
           const instance = this._createServiceInstanceWithOwner(data.id, data.desc.ctor, data.desc.staticArguments, data.desc.supportsDelayedInstantiation, data._trace);
           this._setCreatedServiceInstance(data.id, instance);
         }
@@ -300,7 +296,7 @@ export class InstantiationService implements IInstantiationService {
 
   private _createServiceInstance<T>(id: ServiceIdentifier<T>, ctor: any, args: unknown[] = [], supportsDelayedInstantiation: boolean, _trace: Trace, disposeBucket: Set<any>): T {
     if (!supportsDelayedInstantiation) {
-      // eager instantiation
+      // 立即实例化
       const result = this._createInstance<T>(ctor, args, _trace);
       disposeBucket.add(result);
       return result;
@@ -314,18 +310,18 @@ export class InstantiationService implements IInstantiationService {
         disposable?: IDisposable;
       };
 
-      // Return a proxy object that's backed by an idle value. That
-      // strategy is to instantiate services in our idle time or when actually
-      // needed but not when injected into a consumer
+      // 返回一个由空闲值支撑的代理对象。该策略会在空闲时
+      // 或真正需要时才实例化服务，而不是在被注入到使用者时
+      // 就立即实例化
 
-      // return "empty events" when the service isn't instantiated yet
+      // 服务尚未实例化时返回"空事件"
       const earlyListeners = new Map<string, LinkedList<EaryListenerData>>();
 
       const idle = new GlobalIdleValue<any>(() => {
         const result = child._createInstance<T>(ctor, args, _trace);
 
-        // early listeners that we kept are now being subscribed to
-        // the real service
+        // 此前暂存的早期监听器现在订阅到
+        // 真实服务上
         for (const [key, values] of earlyListeners) {
           // eslint-disable-next-line local/code-no-any-casts
           const candidate = <Event<any>>(<any>result)[key];
@@ -343,7 +339,7 @@ export class InstantiationService implements IInstantiationService {
         get(target: any, key: PropertyKey): unknown {
 
           if (!idle.isInitialized) {
-            // looks like an event
+            // 看起来是一个事件
             if (typeof key === 'string' && (key.startsWith('onDid') || key.startsWith('onWill'))) {
               let list = earlyListeners.get(key);
               if (!list) {
@@ -367,12 +363,12 @@ export class InstantiationService implements IInstantiationService {
             }
           }
 
-          // value already exists
+          // 值已存在
           if (key in target) {
             return target[key];
           }
 
-          // create value
+          // 创建值
           const obj = idle.value;
           let prop = obj[key];
           if (typeof prop !== 'function') {
@@ -403,7 +399,7 @@ export class InstantiationService implements IInstantiationService {
   }
 }
 
-//#region -- tracing ---
+//#region -- 追踪 ---
 
 const enum TraceType {
   None = 0,
@@ -412,6 +408,7 @@ const enum TraceType {
   Branch = 3,
 }
 
+/** 实例化过程追踪：记录服务的创建与调用栈，用于诊断循环依赖 */
 export class Trace {
 
   static all = new Set<string>();

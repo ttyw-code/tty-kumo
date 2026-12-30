@@ -1,8 +1,4 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
+/** 同步服务描述符：记录服务构造函数与静态参数，供 DI 容器延迟实例化 */
 export class SyncDescriptor<T> {
 
 	readonly ctor: any;

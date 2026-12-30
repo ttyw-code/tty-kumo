@@ -1,21 +1,16 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 // import { findFirstIdxMonotonousOrArrLen } from './arraysFind.js';
 // import { CancellationToken } from './cancellation.js';
 // import { CancellationError } from './errors.js';
 // import { ISplice } from './sequence.js';
 
 /**
- * Returns the last entry and the initial N-1 entries of the array, as a tuple of [rest, last].
+ * 以 [rest, last] 元组的形式返回数组的最后一项及前面 N-1 项。
  *
- * The array must have at least one element.
+ * 数组必须至少包含一个元素。
  *
- * @param arr The input array
- * @returns A tuple of [rest, last] where rest is all but the last element and last is the last element
- * @throws Error if the array is empty
+ * @param arr 输入数组
+ * @returns [rest, last] 元组，其中 rest 为除最后一项外的所有元素，last 为最后一项
+ * @throws 数组为空时抛出 Error
  */
 export function tail<T>(arr: T[]): [T[], T] {
   if (arr.length === 0) {
@@ -48,8 +43,8 @@ export function equals<T>(one: ReadonlyArray<T> | undefined, other: ReadonlyArra
 }
 
 /**
- * Remove the element at `index` by replacing it with the last element. This is faster than `splice`
- * but changes the order of the array
+ * 用最后一个元素替换 `index` 处的元素以将其移除。这比 `splice` 更快，
+ * 但会改变数组元素的顺序
  */
 export function removeFastWithoutKeepingOrder<T>(array: T[], index: number) {
   const last = array.length - 1;
@@ -60,34 +55,34 @@ export function removeFastWithoutKeepingOrder<T>(array: T[], index: number) {
 }
 
 /**
- * Performs a binary search algorithm over a sorted array.
+ * 对已排序的数组执行二分查找算法。
  *
- * @param array The array being searched.
- * @param key The value we search for.
- * @param comparator A function that takes two array elements and returns zero
- *   if they are equal, a negative number if the first element precedes the
- *   second one in the sorting order, or a positive number if the second element
- *   precedes the first one.
- * @return See {@link binarySearch2}
+ * @param array 要搜索的数组。
+ * @param key 要查找的值。
+ * @param comparator 接受两个数组元素的函数，
+ *   若两元素相等则返回零，若第一个元素在排序顺序中位于
+ *   第二个元素之前则返回负数，
+ *   若第二个元素位于第一个元素之前则返回正数。
+ * @return 参见 {@link binarySearch2}
  */
 export function binarySearch<T>(array: ReadonlyArray<T>, key: T, comparator: (op1: T, op2: T) => number): number {
   return binarySearch2(array.length, i => comparator(array[i], key));
 }
 
 /**
- * Performs a binary search algorithm over a sorted collection. Useful for cases
- * when we need to perform a binary search over something that isn't actually an
- * array, and converting data to an array would defeat the use of binary search
- * in the first place.
+ * 对已排序的集合执行二分查找算法。适用于需要
+ * 对并非真正数组的数据进行二分查找的场景，
+ * 因为先将数据转换为数组会抵消使用二分查找
+ * 本身的优势。
  *
- * @param length The collection length.
- * @param compareToKey A function that takes an index of an element in the
- *   collection and returns zero if the value at this index is equal to the
- *   search key, a negative number if the value precedes the search key in the
- *   sorting order, or a positive number if the search key precedes the value.
- * @return A non-negative index of an element, if found. If not found, the
- *   result is -(n+1) (or ~n, using bitwise notation), where n is the index
- *   where the key should be inserted to maintain the sorting order.
+ * @param length 集合的长度。
+ * @param compareToKey 接受集合中元素索引的函数，
+ *   若该索引处的值等于查找键则返回零，
+ *   若该值在排序顺序中位于查找键之前则返回负数，
+ *   若查找键位于该值之前则返回正数。
+ * @return 若找到，返回元素的非负索引。若未找到，结果为
+ *   -(n+1)（或用按位记法表示为 ~n），其中 n 为
+ *   为保持排序顺序而应插入该键的索引位置。
  */
 export function binarySearch2(length: number, compareToKey: (index: number) => number): number {
   let low = 0,
@@ -110,14 +105,14 @@ export function binarySearch2(length: number, compareToKey: (index: number) => n
 type Compare<T> = (a: T, b: T) => number;
 
 /**
- * Finds the nth smallest element in the array using quickselect algorithm.
- * The data does not need to be sorted.
+ * 使用快速选择算法查找数组中的第 n 小元素。
+ * 数据无需预先排序。
  *
- * @param nth The zero-based index of the element to find (0 = smallest, 1 = second smallest, etc.)
- * @param data The unsorted array
- * @param compare A comparator function that defines the sort order
- * @returns The nth smallest element
- * @throws TypeError if nth is >= data.length
+ * @param nth 要查找元素的从零开始的索引（0 为最小，1 为第二小，依此类推）
+ * @param data 未排序的数组
+ * @param compare 定义排序顺序的比较函数
+ * @returns 第 n 小的元素
+ * @throws 若 nth >= data.length 则抛出 TypeError
  */
 export function quickSelect<T>(nth: number, data: T[], compare: Compare<T>): T {
 
@@ -167,9 +162,9 @@ export function groupBy<T>(data: ReadonlyArray<T>, compare: (a: T, b: T) => numb
 }
 
 /**
- * Splits the given items into a list of (non-empty) groups.
- * `shouldBeGrouped` is used to decide if two consecutive items should be in the same group.
- * The order of the items is preserved.
+ * 将给定的项拆分为若干（非空）分组列表。
+ * `shouldBeGrouped` 用于判断两个相邻的项是否应归入同一分组。
+ * 保持各项原有的顺序。
  */
 export function* groupAdjacentBy<T>(items: Iterable<T>, shouldBeGrouped: (item1: T, item2: T) => boolean): Iterable<T[]> {
   let currentGroup: T[] | undefined;
@@ -212,7 +207,7 @@ export function concatArrays<T extends any[]>(...arrays: T): T[number][number][]
 // }
 
 /**
- * Diffs two *sorted* arrays and computes the splices which apply the diff.
+ * 比较两个*已排序*数组并计算应用该差异的 splice 操作。
 //  */
 // export function sortedDiff<T>(before: ReadonlyArray<T>, after: ReadonlyArray<T>, compare: (a: T, b: T) => number): ISplice<T>[] {
 //   const result: IMutableSplice<T>[] = [];
@@ -267,8 +262,8 @@ export function concatArrays<T extends any[]>(...arrays: T): T[number][number][]
 // }
 
 /**
- * Takes two *sorted* arrays and computes their delta (removed, added elements).
- * Finishes in `Math.min(before.length, after.length)` steps.
+ * 接受两个*已排序*数组并计算它们的差异（移除、新增的元素）。
+ * 在 `Math.min(before.length, after.length)` 步内完成。
  */
 // export function delta<T>(before: ReadonlyArray<T>, after: ReadonlyArray<T>, compare: (a: T, b: T) => number): { removed: T[]; added: T[]; } {
 //   const splices = sortedDiff(before, after, compare);
@@ -284,14 +279,14 @@ export function concatArrays<T extends any[]>(...arrays: T): T[number][number][]
 // }
 
 /**
- * Returns the top N elements from the array.
+ * 返回数组中的前 N 个元素。
  *
- * Faster than sorting the entire array when the array is a lot larger than N.
+ * 当数组远大于 N 时，比对整个数组排序更快。
  *
- * @param array The unsorted array.
- * @param compare A sort function for the elements.
- * @param n The number of elements to return.
- * @return The first n elements from array when sorted with compare.
+ * @param array 未排序的数组。
+ * @param compare 用于元素比较的排序函数。
+ * @param n 要返回的元素数量。
+ * @return 按 compare 排序后数组中的前 n 个元素。
  */
 // export function top<T>(array: ReadonlyArray<T>, compare: (a: T, b: T) => number, n: number): T[] {
 //   if (n === 0) {
@@ -303,17 +298,17 @@ export function concatArrays<T extends any[]>(...arrays: T): T[number][number][]
 // }
 
 /**
- * Asynchronous variant of `top()` allowing for splitting up work in batches between which the event loop can run.
+ * `top()` 的异步版本，可将工作拆分为若干批次，批次之间可让事件循环得以运行。
  *
- * Returns the top N elements from the array.
+ * 返回数组中的前 N 个元素。
  *
- * Faster than sorting the entire array when the array is a lot larger than N.
+ * 当数组远大于 N 时，比对整个数组排序更快。
  *
- * @param array The unsorted array.
- * @param compare A sort function for the elements.
- * @param n The number of elements to return.
- * @param batch The number of elements to examine before yielding to the event loop.
- * @return The first n elements from array when sorted with compare.
+ * @param array 未排序的数组。
+ * @param compare 用于元素比较的排序函数。
+ * @param n 要返回的元素数量。
+ * @param batch 让出事件循环前要检查的元素数量。
+ * @return 按 compare 排序后数组中的前 n 个元素。
  */
 // export function topAsync<T>(array: T[], compare: (a: T, b: T) => number, n: number, batch: number, token?: CancellationToken): Promise<T[]> {
 // 	if (n === 0) {
@@ -351,14 +346,14 @@ export function concatArrays<T extends any[]>(...arrays: T): T[number][number][]
 // }
 
 /**
- * @returns New array with all falsy values removed. The original array IS NOT modified.
+ * @returns 移除所有假值后的新数组。不会修改原数组。
  */
 export function coalesce<T>(array: ReadonlyArray<T | undefined | null>): T[] {
   return array.filter((e): e is T => !!e);
 }
 
 /**
- * Remove all falsy values from `array`. The original array IS modified.
+ * 从 `array` 中移除所有假值。会修改原数组。
  */
 export function coalesceInPlace<T>(array: Array<T | undefined | null>): asserts array is Array<T> {
   let to = 0;
@@ -372,21 +367,21 @@ export function coalesceInPlace<T>(array: Array<T | undefined | null>): asserts 
 }
 
 /**
- * @deprecated Use `Array.copyWithin` instead
+ * @deprecated 请改用 `Array.copyWithin`
  */
 export function move(array: unknown[], from: number, to: number): void {
   array.splice(to, 0, array.splice(from, 1)[0]);
 }
 
 /**
- * @returns false if the provided object is an array and not empty.
+ * @returns 若传入对象是数组且不为空，则返回 false。
  */
 export function isFalsyOrEmpty(obj: unknown): boolean {
   return !Array.isArray(obj) || obj.length === 0;
 }
 
 /**
- * @returns True if the provided object is an array and has at least one element.
+ * @returns 若传入对象是数组且至少包含一个元素，则为 true。
  */
 export function isNonEmptyArray<T>(obj: T[] | undefined | null): obj is T[];
 export function isNonEmptyArray<T>(obj: readonly T[] | undefined | null): obj is readonly T[];
@@ -395,8 +390,8 @@ export function isNonEmptyArray<T>(obj: T[] | readonly T[] | undefined | null): 
 }
 
 /**
- * Removes duplicates from the given array. The optional keyFn allows to specify
- * how elements are checked for equality by returning an alternate value for each.
+ * 移除给定数组中的重复元素。可选的 keyFn 可通过为每个元素
+ * 返回一个替代值来指定判断元素相等的方式。
  */
 export function distinct<T>(array: ReadonlyArray<T>, keyFn: (value: T) => unknown = value => value): T[] {
   const seen = new Set<any>();
@@ -473,10 +468,10 @@ export function index<T, R>(array: ReadonlyArray<T>, indexer: (t: T) => string, 
 }
 
 /**
- * Inserts an element into an array. Returns a function which, when
- * called, will remove that element from the array.
+ * 向数组中插入一个元素。返回一个函数，调用该函数
+ * 将从数组中移除该元素。
  *
- * @deprecated In almost all cases, use a `Set<T>` instead.
+ * @deprecated 几乎所有情况下都应改用 `Set<T>`。
  */
 export function insert<T>(array: T[], element: T): () => void {
   array.push(element);
@@ -485,9 +480,9 @@ export function insert<T>(array: T[], element: T): () => void {
 }
 
 /**
- * Removes an element from an array if it can be found.
+ * 若数组中存在某元素，则将其移除。
  *
- * @deprecated In almost all cases, use a `Set<T>` instead.
+ * @deprecated 几乎所有情况下都应改用 `Set<T>`。
  */
 export function remove<T>(array: T[], element: T): T | undefined {
   const index = array.indexOf(element);
@@ -501,8 +496,8 @@ export function remove<T>(array: T[], element: T): T | undefined {
 }
 
 /**
- * Insert `insertArr` inside `target` at `insertIndex`.
- * Please don't touch unless you understand https://jsperf.com/inserting-an-array-within-an-array
+ * 将 `insertArr` 插入到 `target` 的 `insertIndex` 位置。
+ * 除非理解 https://jsperf.com/inserting-an-array-within-an-array，否则请勿修改。
  */
 export function arrayInsert<T>(target: T[], insertIndex: number, insertArr: T[]): T[] {
   const before = target.slice(0, insertIndex);
@@ -511,14 +506,14 @@ export function arrayInsert<T>(target: T[], insertIndex: number, insertArr: T[])
 }
 
 /**
- * Uses Fisher-Yates shuffle to shuffle the given array
+ * 使用 Fisher-Yates 洗牌算法打乱给定数组
  */
 export function shuffle<T>(array: T[], _seed?: number): void {
   let rand: () => number;
 
   if (typeof _seed === 'number') {
     let seed = _seed;
-    // Seeded random number generator in JS. Modified from:
+    // JS 中的带种子随机数生成器。修改自：
     // https://stackoverflow.com/questions/521295/seeding-the-random-number-generator-in-javascript
     rand = () => {
       const x = Math.sin(seed++) * 179426549; // throw away most significant digits and reduce any potential bias
@@ -537,7 +532,7 @@ export function shuffle<T>(array: T[], _seed?: number): void {
 }
 
 /**
- * Pushes an element to the start of the array, if found.
+ * 若数组中存在该元素，则将其移至数组开头。
  */
 export function pushToStart<T>(arr: T[], value: T): void {
   const index = arr.indexOf(value);
@@ -549,7 +544,7 @@ export function pushToStart<T>(arr: T[], value: T): void {
 }
 
 /**
- * Pushes an element to the end of the array, if found.
+ * 若数组中存在该元素，则将其移至数组末尾。
  */
 export function pushToEnd<T>(arr: T[], value: T): void {
   const index = arr.indexOf(value);
@@ -599,17 +594,17 @@ export function getRandomElement<T>(arr: T[]): T | undefined {
 }
 
 /**
- * Insert the new items in the array.
- * @param array The original array.
- * @param start The zero-based location in the array from which to start inserting elements.
- * @param newItems The items to be inserted
+ * 向数组中插入新项。
+ * @param array 原数组。
+ * @param start 数组中开始插入元素的从零开始的位置。
+ * @param newItems 要插入的项
  */
 export function insertInto<T>(array: T[], start: number, newItems: T[]): void {
   const startIdx = getActualStartIndex(array, start);
   const originalLength = array.length;
   const newItemsLength = newItems.length;
   array.length = originalLength + newItemsLength;
-  // Move the items after the start index, start from the end so that we don't overwrite any value.
+  // 移动起始索引之后的元素，从末尾开始以避免覆盖任何值。
   for (let i = originalLength - 1; i >= startIdx; i--) {
     array[i + newItemsLength] = array[i];
   }
@@ -620,18 +615,18 @@ export function insertInto<T>(array: T[], start: number, newItems: T[]): void {
 }
 
 /**
- * Removes elements from an array and inserts new elements in their place, returning the deleted elements. Alternative to the native Array.splice method, it
- * can only support limited number of items due to the maximum call stack size limit.
- * @param array The original array.
- * @param start The zero-based location in the array from which to start removing elements.
- * @param deleteCount The number of elements to remove.
- * @returns An array containing the elements that were deleted.
+ * 从数组中移除元素并在其位置插入新元素，返回被删除的元素。作为原生 Array.splice 方法的替代方案，
+ * 受最大调用栈大小限制，它只能支持有限数量的项。
+ * @param array 原数组。
+ * @param start 数组中开始移除元素的从零开始的位置。
+ * @param deleteCount 要移除的元素数量。
+ * @returns 包含被删除元素的数组。
  */
 export function splice<T>(array: T[], start: number, deleteCount: number, newItems: T[]): T[] {
   const index = getActualStartIndex(array, start);
   let result = array.splice(index, deleteCount);
   if (result === undefined) {
-    // see https://bugs.webkit.org/show_bug.cgi?id=261140
+    // 参见 https://bugs.webkit.org/show_bug.cgi?id=261140
     result = [];
   }
   insertInto(array, index, newItems);
@@ -639,11 +634,11 @@ export function splice<T>(array: T[], start: number, deleteCount: number, newIte
 }
 
 /**
- * Determine the actual start index (same logic as the native splice() or slice())
- * If greater than the length of the array, start will be set to the length of the array. In this case, no element will be deleted but the method will behave as an adding function, adding as many element as item[n*] provided.
- * If negative, it will begin that many elements from the end of the array. (In this case, the origin -1, meaning -n is the index of the nth last element, and is therefore equivalent to the index of array.length - n.) If array.length + start is less than 0, it will begin from index 0.
- * @param array The target array.
- * @param start The operation index.
+ * 确定实际的起始索引（与原生 splice() 或 slice() 的逻辑相同）
+ * 若大于数组长度，start 将被设为数组长度。此时不会删除任何元素，而表现为添加函数，按提供的 item[n*] 数量添加元素。
+ * 若为负数，则从数组末尾倒数相应数量的元素开始。（此时起点为 -1，即 -n 表示倒数第 n 个元素的索引，等价于 array.length - n。）若 array.length + start 小于 0，则从索引 0 开始。
+ * @param array 目标数组。
+ * @param start 操作索引。
  */
 function getActualStartIndex<T>(array: T[], start: number): number {
   return start < 0 ? Math.max(start + array.length, 0) : Math.min(start, array.length);
@@ -652,10 +647,10 @@ function getActualStartIndex<T>(array: T[], start: number): number {
 
 
 /**
- * When comparing two values,
- * a negative number indicates that the first value is less than the second,
- * a positive number indicates that the first value is greater than the second,
- * and zero indicates that neither is the case.
+ * 比较两个值时，
+ * 负数表示第一个值小于第二个值，
+ * 正数表示第一个值大于第二个值，
+ * 零表示既不小于也不大于（即相等）。
 */
 export type CompareResult = number;
 
@@ -682,9 +677,9 @@ export namespace CompareResult {
 }
 
 /**
- * A comparator `c` defines a total order `<=` on `T` as following:
- * `c(a, b) <= 0` iff `a` <= `b`.
- * We also have `c(a, b) == 0` iff `c(b, a) == 0`.
+ * 比较函数 `c` 在 `T` 上定义如下全序关系 `<=`：
+ * 当且仅当 `a` <= `b` 时，`c(a, b) <= 0`。
+ * 同时当且仅当 `c(b, a) == 0` 时，`c(a, b) == 0`。
 */
 export type Comparator<T> = (a: T, b: T) => CompareResult;
 
@@ -705,7 +700,7 @@ export function tieBreakComparators<TItem>(...comparators: Comparator<TItem>[]):
 }
 
 /**
- * The natural order on numbers.
+ * 数字的自然顺序。
 */
 export const numberComparator: Comparator<number> = (a, b) => a - b;
 
@@ -716,8 +711,8 @@ export function reverseOrder<TItem>(comparator: Comparator<TItem>): Comparator<T
 }
 
 /**
- * Returns a new comparator that treats `undefined` as the smallest value.
- * All other values are compared using the given comparator.
+ * 返回一个将 `undefined` 视为最小值的比较函数。
+ * 其他所有值均使用给定的比较函数进行比较。
 */
 export function compareUndefinedSmallest<T>(comparator: Comparator<T>): Comparator<T | undefined> {
   return (a, b) => {
@@ -737,7 +732,7 @@ export class ArrayQueue<T> {
   private lastIdx: number;
 
   /**
-   * Constructs a queue that is backed by the given array. Runtime is O(1).
+   * 构造一个由给定数组支撑的队列。时间复杂度为 O(1)。
   */
   constructor(items: readonly T[]) {
     this.items = items;
@@ -749,8 +744,8 @@ export class ArrayQueue<T> {
   }
 
   /**
-   * Consumes elements from the beginning of the queue as long as the predicate returns true.
-   * If no elements were consumed, `null` is returned. Has a runtime of O(result.length).
+   * 只要谓词返回 true，就从队列开头依次取出元素。
+   * 若未取出任何元素，则返回 `null`。时间复杂度为 O(result.length)。
   */
   takeWhile(predicate: (value: T) => boolean): T[] | null {
     // P(k) := k <= this.lastIdx && predicate(this.items[k])
@@ -766,9 +761,9 @@ export class ArrayQueue<T> {
   }
 
   /**
-   * Consumes elements from the end of the queue as long as the predicate returns true.
-   * If no elements were consumed, `null` is returned.
-   * The result has the same order as the underlying array!
+   * 只要谓词返回 true，就从队列末尾依次取出元素。
+   * 若未取出任何元素，则返回 `null`。
+   * 返回结果的顺序与底层数组一致！
   */
   takeFromEndWhile(predicate: (value: T) => boolean): T[] | null {
     // P(k) := this.firstIdx >= k && predicate(this.items[k])
@@ -817,15 +812,15 @@ export class ArrayQueue<T> {
 }
 
 /**
- * This class is faster than an iterator and array for lazy computed data.
+ * 对于惰性计算的数据，此类比迭代器和数组更快。
 */
 export class CallbackIterable<T> {
   public static readonly empty = new CallbackIterable<never>(_callback => { });
 
   constructor(
     /**
-     * Calls the callback for every item.
-     * Stops when the callback returns false.
+     * 对每一项调用回调函数。
+     * 当回调返回 false 时停止。
     */
     public readonly iterate: (callback: (item: T) => boolean) => void
   ) {
@@ -893,13 +888,13 @@ export class CallbackIterable<T> {
 }
 
 /**
- * Represents a re-arrangement of items in an array.
+ * 表示数组中各项的一种重新排列。
  */
 export class Permutation {
   constructor(private readonly _indexMap: readonly number[]) { }
 
   /**
-   * Returns a permutation that sorts the given array according to the given compare function.
+   * 返回一个排列，可按给定的比较函数对给定数组进行排序。
    */
   public static createSortPermutation<T>(arr: readonly T[], compareFn: (a: T, b: T) => number): Permutation {
     const sortIndices = Array.from(arr.keys()).sort((index1, index2) => compareFn(arr[index1], arr[index2]));
@@ -907,14 +902,14 @@ export class Permutation {
   }
 
   /**
-   * Returns a new array with the elements of the given array re-arranged according to this permutation.
+   * 返回一个新数组，其中的元素按此排列对给定数组重新排列。
    */
   apply<T>(arr: readonly T[]): T[] {
     return arr.map((_, index) => arr[this._indexMap[index]]);
   }
 
   /**
-   * Returns a new permutation that undoes the re-arrangement of this permutation.
+   * 返回一个可撤销此排列重排效果的新排列。
   */
   inverse(): Permutation {
     const inverseIndexMap = this._indexMap.slice();
@@ -926,11 +921,11 @@ export class Permutation {
 }
 
 /**
- * Asynchronous variant of `Array.find()`, returning the first element in
- * the array for which the predicate returns true.
+ * `Array.find()` 的异步版本，返回数组中
+ * 使谓词返回 true 的第一个元素。
  *
- * This implementation does not bail early and waits for all promises to
- * resolve before returning.
+ * 此实现不会提前退出，而是等待所有 Promise
+ * 完成后再返回。
  */
 export async function findAsync<T>(array: readonly T[], predicate: (element: T, index: number) => Promise<boolean>): Promise<T | undefined> {
   const results = await Promise.all(array.map(

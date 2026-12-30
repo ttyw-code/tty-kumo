@@ -8,9 +8,9 @@ export interface ErrorListenerUnbind {
 
 
 /**
- * This function should only be called with errors that indicate a bug in the product.
- * E.g. buggy extensions/invalid user-input/network issues should not be able to trigger this code path.
- * If they are, this indicates there is also a bug in the product.
+ * 此函数只应传入表明产品存在 bug 的错误。
+ * 例如，有问题的扩展/无效的用户输入/网络问题不应触发此代码路径。
+ * 如果触发了，则说明产品本身也存在 bug。
 */
 export function onBugIndicatingError(e: any): undefined {
   errorHandler.onUnexpectedError(e);
@@ -18,7 +18,7 @@ export function onBugIndicatingError(e: any): undefined {
 }
 
 export function onUnexpectedError(e: any): undefined {
-  // ignore errors from cancelled promises
+  // 忽略已取消的 Promise 产生的错误
   if (!isCancellationError(e)) {
     errorHandler.onUnexpectedError(e);
   }
@@ -26,8 +26,8 @@ export function onUnexpectedError(e: any): undefined {
 }
 
 
-// !!!IMPORTANT!!!
-// Do NOT change this class because it is also used as an API-type.
+// !!!重要!!!
+// 请勿修改此类，因为它同时被用作 API 类型。
 export class CancellationError extends Error {
   constructor() {
     super(canceledName);
@@ -39,7 +39,7 @@ export class CancellationError extends Error {
 export const canceledName = 'Canceled';
 
 /**
- * Checks if the given error is a promise in canceled state
+ * 检查给定错误是否表示已取消的 Promise
  */
 export function isCancellationError(error: any): boolean {
   if (error instanceof CancellationError) {
@@ -103,7 +103,7 @@ export class ErrorHandler {
     this.emit(e);
   }
 
-  // For external errors, we don't want the listeners to be called
+  // 对于外部错误，不希望调用监听器
   onUnexpectedExternalError(e: any): void {
     this.unexpectedErrorHandler(e);
   }
@@ -114,7 +114,7 @@ export const errorHandler = new ErrorHandler();
 
 
 /**
- * Error that when thrown won't be logged in telemetry as an unhandled error.
+ * 抛出此类错误时，不会在遥测中记录为未处理错误。
  */
 export class ErrorNoTelemetry extends Error {
   override readonly name: string;
@@ -142,17 +142,17 @@ export class ErrorNoTelemetry extends Error {
 
 
 /**
- * This error indicates a bug.
- * Do not throw this for invalid user input.
- * Only catch this error to recover gracefully from bugs.
+ * 此错误表示存在 bug。
+ * 请勿针对无效的用户输入抛出此错误。
+ * 仅捕获此错误以从 bug 中优雅恢复。
  */
 export class BugIndicatingError extends Error {
   constructor(message?: string) {
     super(message || 'An unexpected bug occurred.');
     Object.setPrototypeOf(this, BugIndicatingError.prototype);
 
-    // Because we know for sure only buggy code throws this,
-    // we definitely want to break here and fix the bug.
+    // 由于可以确定只有有 bug 的代码才会抛出此错误，
+    // 我们肯定希望在此处中断并修复该 bug。
     // debugger;
   }
 }

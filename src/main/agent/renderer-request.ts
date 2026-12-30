@@ -4,7 +4,7 @@ import {
   type RendererRequestMessage,
   type RendererRequestReply,
 } from '@/common/ipc';
-import { generateUuid } from '@/base/static/uuid';
+import { generateUuid } from '@/base/uuid';
 
 /**
  * 主进程 → 渲染端的 request/response。

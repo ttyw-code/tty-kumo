@@ -1,10 +1,5 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
 /**
- * @returns whether the provided parameter is an Iterable, casting to the given generic
+ * @returns 所提供参数是否为 Iterable，并强制转换为指定的泛型
  */
 export function isIterable<T>(obj: unknown): obj is Iterable<T> {
   // eslint-disable-next-line local/code-no-any-casts
@@ -135,7 +130,7 @@ export namespace Iterable {
   }
 
   /**
-   * Returns an iterable slice of the array, with the same semantics as `array.slice()`.
+   * 返回数组的可迭代切片，语义与 `array.slice()` 相同。
    */
   export function* slice<T>(arr: ReadonlyArray<T>, from: number, to = arr.length): Iterable<T> {
     if (from < -arr.length) {
@@ -157,8 +152,8 @@ export namespace Iterable {
   }
 
   /**
-   * Consumes `atMost` elements from iterable and returns the consumed elements,
-   * and an iterable for the rest of the elements.
+   * 从 iterable 中消费至多 `atMost` 个元素，返回已消费的元素
+   * 以及由剩余元素组成的可迭代对象。
    */
   export function consume<T>(iterable: Iterable<T>, atMost: number = Number.POSITIVE_INFINITY): [T[], Iterable<T>] {
     const consumed: T[] = [];

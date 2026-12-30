@@ -12,7 +12,7 @@ import {
   type ToolConfirmAsk,
 } from '@/common/ipc';
 import { DEFAULT_CHAT_TITLE, type ChatRecord, type ChatSummary, type StoredMessage } from '@/common/session';
-import { generateUuid } from '@/base/static/uuid';
+import { generateUuid } from '@/base/uuid';
 
 /**
  * 渲染端状态。会话与消息的**真相源在主进程**（SessionStore + lowdb），

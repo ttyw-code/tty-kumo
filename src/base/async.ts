@@ -1,17 +1,21 @@
 import { IDisposable } from '@/base/lifecycle.js';
 
+/** 等待指定毫秒后 resolve */
 export function timeout(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** 等待指定毫秒后以给定值 resolve */
 export function timeoutWithValue<T>(ms: number, value: T): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
 
+/** 等待指定毫秒后以给定错误 reject */
 export function timeoutWithError(ms: number, error: Error): Promise<void> {
   return new Promise((_, reject) => setTimeout(() => reject(error), ms));
 }
 
+/** 节流：delay 内最多执行一次（窗口内首次立即执行） */
 export function throttle<T extends (...args: any[]) => any>(
   func: T,
   delay: number,
@@ -26,6 +30,7 @@ export function throttle<T extends (...args: any[]) => any>(
   } as T;
 }
 
+/** 防抖：停止调用 delay 后才执行一次 */
 export function debounce<T extends (...args: any[]) => any>(
   func: T,
   delay: number,
@@ -39,6 +44,7 @@ export function debounce<T extends (...args: any[]) => any>(
   } as T;
 }
 
+/** 创建可取消的 Promise 工厂；通过 token 感知取消，取消后结果被丢弃 */
 export function createCancelablePromise<T>(
   factory: (token: {
     isCancellationRequested: boolean;
@@ -63,7 +69,7 @@ export function createCancelablePromise<T>(
   };
 
   const p = factory(token).finally(() => {
-    /* noop */
+    /* 空操作 */
   });
   return Object.assign(p, {
     cancel() {
@@ -116,6 +122,7 @@ type IdleApi = Pick<typeof globalThis, 'requestIdleCallback' | 'cancelIdleCallba
 export let _runWhenIdle: (targetWindow: IdleApi, callback: (idle: IdleDeadline) => void, timeout?: number) => IDisposable;
 
 
+/** 惰性值基类：首次访问时才计算，可主动释放并重新计算 */
 export abstract class AbstractIdleValue<T> {
 
   private readonly _executor: () => void;
@@ -160,10 +167,10 @@ export abstract class AbstractIdleValue<T> {
 
 
 /**
- * An `IdleValue` that always uses the current window (which might be throttled or inactive)
+ * 始终使用当前窗口的 `IdleValue`（窗口可能被限流或处于非活动状态）
  *
- * **Note** that there is `dom.ts#WindowIdleValue` which is better suited when running inside a browser
- * context
+ * **注意**：另有 `dom.ts#WindowIdleValue`，在浏览器上下文中
+ * 运行时更适合使用它
  */
 export class GlobalIdleValue<T> extends AbstractIdleValue<T> {
 

@@ -1,5 +1,5 @@
 import { Notification } from 'electron';
-import { generateUuid } from '@/base/static/uuid';
+import { generateUuid } from '@/base/uuid';
 import type { IDBPersister } from '@/main/database/types';
 import type { Tool } from './types';
 

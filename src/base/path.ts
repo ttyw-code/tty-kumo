@@ -1,36 +1,31 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
-// NOTE: VSCode's copy of nodejs path library to be usable in common (non-node) namespace
-// Copied from: https://github.com/nodejs/node/commits/v22.15.0/lib/path.js
-// Excluding: the change that adds primordials
-// (https://github.com/nodejs/node/commit/187a862d221dec42fa9a5c4214e7034d9092792f and others)
-// Excluding: the change that adds glob matching
+// NOTE: VSCode 复制的 nodejs path 库，使其可用于通用（非 node）命名空间
+// 复制自：https://github.com/nodejs/node/commits/v22.15.0/lib/path.js
+// 排除：添加 primordials 的改动
+// (https://github.com/nodejs/node/commit/187a862d221dec42fa9a5c4214e7034d9092792f 及其他)
+// 排除：添加 glob 匹配的改动
 // (https://github.com/nodejs/node/commit/57b8b8e18e5e2007114c63b71bf0baedc01936a6)
 
 /**
- * Copyright Joyent, Inc. and other Node contributors.
+ * 版权所有 Joyent, Inc. 及其他 Node 贡献者。
  *
- * Permission is hereby granted, free of charge, to any person obtaining a
- * copy of this software and associated documentation files (the
- * "Software"), to deal in the Software without restriction, including
- * without limitation the rights to use, copy, modify, merge, publish,
- * distribute, sublicense, and/or sell copies of the Software, and to permit
- * persons to whom the Software is furnished to do so, subject to the
- * following conditions:
+ * 特此免费授予任何获得本软件及
+ * 相关文档文件（以下简称\"软件\"）
+ * 副本的人，可不受限制地处理该软件，
+ * 包括但不限于使用、复制、修改、合并、
+ * 发布、分发、再许可和/或销售软件副本，
+ * 并允许向获授软件的人执行上述操作，
+ * 但须遵守以下条件：
  *
- * The above copyright notice and this permission notice shall be included
- * in all copies or substantial portions of the Software.
+ * 上述版权声明与本许可声明应包含在
+ * 本软件的所有副本或实质部分中。
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
- * OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN
- * NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
- * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
- * OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
- * USE OR OTHER DEALINGS IN THE SOFTWARE.
+ * 本软件按\"原样\"提供，不附任何明示或
+ * 暗示的担保，包括但不限于适销性、
+ * 特定用途适用性与不侵权保证。在任何
+ * 情况下，作者或版权持有人均不对任何
+ * 索赔、损害赔偿或其他责任负责，无论
+ * 其源自合同、侵权或其他与软件、软件
+ * 使用或其他处置有关的情形。
  */
 
 import * as process from '@/base/process.js';
@@ -48,7 +43,7 @@ const CHAR_QUESTION_MARK = 63; /* ? */
 class ErrorInvalidArgType extends Error {
   code: 'ERR_INVALID_ARG_TYPE';
   constructor(name: string, expected: string, actual: unknown) {
-    // determiner: 'must be' or 'must not be'
+    // determiner: 'must be' 或 'must not be'
     let determiner;
     if (typeof expected === 'string' && expected.indexOf('not ') === 0) {
       determiner = 'must not be';
@@ -94,7 +89,7 @@ function isWindowsDeviceRoot(code: number) {
     (code >= CHAR_LOWERCASE_A && code <= CHAR_LOWERCASE_Z);
 }
 
-// Resolves . and .. elements in a path with directory names
+// 解析带目录名的路径中的 . 和 .. 元素
 function normalizeString(path: string, allowAboveRoot: boolean, separator: string, isPathSeparator: (code?: number) => boolean) {
   let res = '';
   let lastSegmentLength = 0;
@@ -217,22 +212,22 @@ export const win32: IPath = {
         path = pathSegments[i];
         validateString(path, `paths[${i}]`);
 
-        // Skip empty entries
+        // 跳过空条目
         if (path.length === 0) {
           continue;
         }
       } else if (resolvedDevice.length === 0) {
         path = process.cwd();
       } else {
-        // Windows has the concept of drive-specific current working
-        // directories. If we've resolved a drive letter but not yet an
-        // absolute path, get cwd for that drive, or the process cwd if
-        // the drive cwd is not available. We're sure the device is not
-        // a UNC path at this points, because UNC paths are always absolute.
+        // Windows 有「每个盘符各自的工作目录」这一概念。
+        // 如果已解析出盘符但尚未得到绝对路径，
+        // 则获取该盘的 cwd，若不可用则使用进程的 cwd。
+        // 此时可以确定该设备不是 UNC 路径，
+        // 因为 UNC 路径始终是绝对路径。
         path = process.env[`=${resolvedDevice}`] || process.cwd();
 
-        // Verify that a cwd was found and that it actually points
-        // to our drive. If not, default to the drive's root.
+        // 验证是否找到了 cwd，且它确实指向
+        // 当前盘符。若不是，则默认使用该盘符的根目录。
         if (path === undefined ||
           (path.slice(0, 2).toLowerCase() !== resolvedDevice.toLowerCase() &&
             path.charCodeAt(2) === CHAR_BACKWARD_SLASH)) {
@@ -246,45 +241,45 @@ export const win32: IPath = {
       let isAbsolute = false;
       const code = path.charCodeAt(0);
 
-      // Try to match a root
+      // 尝试匹配根路径
       if (len === 1) {
         if (isPathSeparator(code)) {
-          // `path` contains just a path separator
+          // `path` 仅包含一个路径分隔符
           rootEnd = 1;
           isAbsolute = true;
         }
       } else if (isPathSeparator(code)) {
-        // Possible UNC root
+        // 可能是 UNC 根路径
 
-        // If we started with a separator, we know we at least have an
-        // absolute path of some kind (UNC or otherwise)
+        // 如果以分隔符开头，就知道至少存在某种
+        // 绝对路径（UNC 或其他形式）
         isAbsolute = true;
 
         if (isPathSeparator(path.charCodeAt(1))) {
-          // Matched double path separator at beginning
+          // 匹配到开头的双路径分隔符
           let j = 2;
           let last = j;
-          // Match 1 or more non-path separators
+          // 匹配一个或多个非路径分隔符
           while (j < len && !isPathSeparator(path.charCodeAt(j))) {
             j++;
           }
           if (j < len && j !== last) {
             const firstPart = path.slice(last, j);
-            // Matched!
+            // 匹配成功！
             last = j;
-            // Match 1 or more path separators
+            // 匹配一个或多个路径分隔符
             while (j < len && isPathSeparator(path.charCodeAt(j))) {
               j++;
             }
             if (j < len && j !== last) {
-              // Matched!
+              // 匹配成功！
               last = j;
-              // Match 1 or more non-path separators
+              // 匹配一个或多个非路径分隔符
               while (j < len && !isPathSeparator(path.charCodeAt(j))) {
                 j++;
               }
               if (j === len || j !== last) {
-                // We matched a UNC root
+                // 匹配到了 UNC 根路径
                 device = `\\\\${firstPart}\\${path.slice(last, j)}`;
                 rootEnd = j;
               }
@@ -295,12 +290,12 @@ export const win32: IPath = {
         }
       } else if (isWindowsDeviceRoot(code) &&
         path.charCodeAt(1) === CHAR_COLON) {
-        // Possible device root
+        // 可能是设备根路径
         device = path.slice(0, 2);
         rootEnd = 2;
         if (len > 2 && isPathSeparator(path.charCodeAt(2))) {
-          // Treat separator following drive name as an absolute path
-          // indicator
+          // 将盘符后的分隔符视为绝对路径的
+          // 标志
           isAbsolute = true;
           rootEnd = 3;
         }
@@ -309,7 +304,7 @@ export const win32: IPath = {
       if (device.length > 0) {
         if (resolvedDevice.length > 0) {
           if (device.toLowerCase() !== resolvedDevice.toLowerCase()) {
-            // This path points to another device so it is not applicable
+            // 该路径指向其他设备，因此不适用
             continue;
           }
         } else {
@@ -330,11 +325,11 @@ export const win32: IPath = {
       }
     }
 
-    // At this point the path should be resolved to a full absolute path,
-    // but handle relative paths to be safe (might happen when process.cwd()
-    // fails)
+    // 此时路径应已解析为完整的绝对路径，
+    // 但为安全起见仍处理相对路径（当 process.cwd()
+    // 失败时可能出现）
 
-    // Normalize the tail path
+    // 规范化尾部路径
     resolvedTail = normalizeString(resolvedTail, !resolvedAbsolute, '\\',
       isPathSeparator);
 
@@ -354,50 +349,50 @@ export const win32: IPath = {
     let isAbsolute = false;
     const code = path.charCodeAt(0);
 
-    // Try to match a root
+    // 尝试匹配根路径
     if (len === 1) {
-      // `path` contains just a single char, exit early to avoid
-      // unnecessary work
+      // `path` 仅包含单个字符，提前返回以避免
+      // 不必要的处理
       return isPosixPathSeparator(code) ? '\\' : path;
     }
     if (isPathSeparator(code)) {
-      // Possible UNC root
+      // 可能是 UNC 根路径
 
-      // If we started with a separator, we know we at least have an absolute
-      // path of some kind (UNC or otherwise)
+      // 如果以分隔符开头，就知道至少存在某种
+      // 绝对路径（UNC 或其他形式）
       isAbsolute = true;
 
       if (isPathSeparator(path.charCodeAt(1))) {
-        // Matched double path separator at beginning
+        // 匹配到开头的双路径分隔符
         let j = 2;
         let last = j;
-        // Match 1 or more non-path separators
+        // 匹配一个或多个非路径分隔符
         while (j < len && !isPathSeparator(path.charCodeAt(j))) {
           j++;
         }
         if (j < len && j !== last) {
           const firstPart = path.slice(last, j);
-          // Matched!
+          // 匹配成功！
           last = j;
-          // Match 1 or more path separators
+          // 匹配一个或多个路径分隔符
           while (j < len && isPathSeparator(path.charCodeAt(j))) {
             j++;
           }
           if (j < len && j !== last) {
-            // Matched!
+            // 匹配成功！
             last = j;
-            // Match 1 or more non-path separators
+            // 匹配一个或多个非路径分隔符
             while (j < len && !isPathSeparator(path.charCodeAt(j))) {
               j++;
             }
             if (j === len) {
-              // We matched a UNC root only
-              // Return the normalized version of the UNC root since there
-              // is nothing left to process
+              // 仅匹配到了 UNC 根路径
+              // 没有剩余内容需要处理，直接返回
+              // 规范化后的 UNC 根路径
               return `\\\\${firstPart}\\${path.slice(last)}\\`;
             }
             if (j !== last) {
-              // We matched a UNC root with leftovers
+              // 匹配到了 UNC 根路径且其后仍有剩余内容
               device = `\\\\${firstPart}\\${path.slice(last, j)}`;
               rootEnd = j;
             }
@@ -407,12 +402,12 @@ export const win32: IPath = {
         rootEnd = 1;
       }
     } else if (isWindowsDeviceRoot(code) && path.charCodeAt(1) === CHAR_COLON) {
-      // Possible device root
+      // 可能是设备根路径
       device = path.slice(0, 2);
       rootEnd = 2;
       if (len > 2 && isPathSeparator(path.charCodeAt(2))) {
-        // Treat separator following drive name as an absolute path
-        // indicator
+        // 将盘符后的分隔符视为绝对路径的
+        // 标志
         isAbsolute = true;
         rootEnd = 3;
       }
@@ -428,10 +423,10 @@ export const win32: IPath = {
       tail += '\\';
     }
     if (!isAbsolute && device === undefined && path.includes(':')) {
-      // If the original path was not absolute and if we have not been able to
-      // resolve it relative to a particular device, we need to ensure that the
-      // `tail` has not become something that Windows might interpret as an
-      // absolute path. See CVE-2024-36139.
+      // 如果原始路径不是绝对路径，且未能将其
+      // 解析为相对于某个特定设备的路径，则需确保
+      // `tail` 不会变成 Windows 可能解释为绝对路径的
+      // 内容。参见 CVE-2024-36139。
       if (tail.length >= 2 &&
         isWindowsDeviceRoot(tail.charCodeAt(0)) &&
         tail.charCodeAt(1) === CHAR_COLON) {
@@ -459,7 +454,7 @@ export const win32: IPath = {
 
     const code = path.charCodeAt(0);
     return isPathSeparator(code) ||
-      // Possible device root
+      // 可能是设备根路径
       (len > 2 &&
         isWindowsDeviceRoot(code) &&
         path.charCodeAt(1) === CHAR_COLON &&
@@ -490,18 +485,18 @@ export const win32: IPath = {
       return '.';
     }
 
-    // Make sure that the joined path doesn't start with two slashes, because
-    // normalize() will mistake it for a UNC path then.
+    // 确保拼接后的路径不以两个斜杠开头，否则
+    // normalize() 会将其误认为 UNC 路径。
     //
-    // This step is skipped when it is very clear that the user actually
-    // intended to point at a UNC path. This is assumed when the first
-    // non-empty string arguments starts with exactly two slashes followed by
-    // at least one more non-slash character.
+    // 当很明显用户确实想指向 UNC 路径时，会跳过此步骤。
+    // 假定这种情况为：第一个非空字符串参数恰好以两个
+    // 斜杠开头，且其后至少还有一个非斜杠字符。
     //
-    // Note that for normalize() to treat a path as a UNC path it needs to
-    // have at least 2 components, so we don't filter for that here.
-    // This means that the user can use join to construct UNC paths from
-    // a server name and a share name; for example:
+    //
+    // 注意，normalize() 要将路径视为 UNC 路径需要至少
+    // 2 个组成部分，因此这里不做该判断。
+    // 这意味着用户可以用 join 从服务器名和共享名
+    // 构造 UNC 路径；例如：
     //   path.join('//server', 'share') -> '\\\\server\\share\\')
     let needsReplace = true;
     let slashCount = 0;
@@ -514,20 +509,20 @@ export const win32: IPath = {
           if (isPathSeparator(firstPart.charCodeAt(2))) {
             ++slashCount;
           } else {
-            // We matched a UNC path in the first part
+            // 第一部分匹配到了 UNC 路径
             needsReplace = false;
           }
         }
       }
     }
     if (needsReplace) {
-      // Find any more consecutive slashes we need to replace
+      // 查找是否还有其他需要替换的连续斜杠
       while (slashCount < joined.length &&
         isPathSeparator(joined.charCodeAt(slashCount))) {
         slashCount++;
       }
 
-      // Replace the slashes if needed
+      // 必要时替换这些斜杠
       if (slashCount >= 2) {
         joined = `\\${joined.slice(slashCount)}`;
       }
@@ -537,10 +532,10 @@ export const win32: IPath = {
   },
 
 
-  // It will solve the relative path from `from` to `to`, for instance:
+  // 计算从 `from` 到 `to` 的相对路径，例如：
   //  from = 'C:\\orandea\\test\\aaa'
   //  to = 'C:\\orandea\\impl\\bbb'
-  // The output of the function should be: '..\\..\\impl\\bbb'
+  // 该函数的输出应为：'..\\..\\impl\\bbb'
   relative(from: string, to: string): string {
     validateString(from, 'from');
     validateString(to, 'to');
@@ -599,13 +594,13 @@ export const win32: IPath = {
       return '..\\'.repeat(fromLen - i) + toSplit.slice(i).join('\\');
     }
 
-    // Trim any leading backslashes
+    // 去除开头的所有反斜杠
     let fromStart = 0;
     while (fromStart < from.length &&
       from.charCodeAt(fromStart) === CHAR_BACKWARD_SLASH) {
       fromStart++;
     }
-    // Trim trailing backslashes (applicable to UNC paths only)
+    // 去除末尾的反斜杠（仅适用于 UNC 路径）
     let fromEnd = from.length;
     while (fromEnd - 1 > fromStart &&
       from.charCodeAt(fromEnd - 1) === CHAR_BACKWARD_SLASH) {
@@ -613,13 +608,13 @@ export const win32: IPath = {
     }
     const fromLen = fromEnd - fromStart;
 
-    // Trim any leading backslashes
+    // 去除开头的所有反斜杠
     let toStart = 0;
     while (toStart < to.length &&
       to.charCodeAt(toStart) === CHAR_BACKWARD_SLASH) {
       toStart++;
     }
-    // Trim trailing backslashes (applicable to UNC paths only)
+    // 去除末尾的反斜杠（仅适用于 UNC 路径）
     let toEnd = to.length;
     while (toEnd - 1 > toStart &&
       to.charCodeAt(toEnd - 1) === CHAR_BACKWARD_SLASH) {
@@ -627,7 +622,7 @@ export const win32: IPath = {
     }
     const toLen = toEnd - toStart;
 
-    // Compare paths to find the longest common path from root
+    // 比较路径以找出从根目录开始的最长公共路径
     const length = fromLen < toLen ? fromLen : toLen;
     let lastCommonSep = -1;
     let i = 0;
@@ -640,8 +635,8 @@ export const win32: IPath = {
       }
     }
 
-    // We found a mismatch before the first common path separator was seen, so
-    // return the original `to`.
+    // 在遇到第一个公共路径分隔符之前就发现了不匹配，
+    // 因此返回原始的 `to`。
     if (i !== length) {
       if (lastCommonSep === -1) {
         return toOrig;
@@ -649,24 +644,24 @@ export const win32: IPath = {
     } else {
       if (toLen > length) {
         if (to.charCodeAt(toStart + i) === CHAR_BACKWARD_SLASH) {
-          // We get here if `from` is the exact base path for `to`.
-          // For example: from='C:\\foo\\bar'; to='C:\\foo\\bar\\baz'
+          // 当 `from` 恰好是 `to` 的基础路径时会走到这里。
+          // 例如：from='C:\\foo\\bar'; to='C:\\foo\\bar\\baz'
           return toOrig.slice(toStart + i + 1);
         }
         if (i === 2) {
-          // We get here if `from` is the device root.
-          // For example: from='C:\\'; to='C:\\foo'
+          // 当 `from` 是设备根路径时会走到这里。
+          // 例如：from='C:\\'; to='C:\\foo'
           return toOrig.slice(toStart + i);
         }
       }
       if (fromLen > length) {
         if (from.charCodeAt(fromStart + i) === CHAR_BACKWARD_SLASH) {
-          // We get here if `to` is the exact base path for `from`.
-          // For example: from='C:\\foo\\bar'; to='C:\\foo'
+          // 当 `to` 恰好是 `from` 的基础路径时会走到这里。
+          // 例如：from='C:\\foo\\bar'; to='C:\\foo'
           lastCommonSep = i;
         } else if (i === 2) {
-          // We get here if `to` is the device root.
-          // For example: from='C:\\foo\\bar'; to='C:\\'
+          // 当 `to` 是设备根路径时会走到这里。
+          // 例如：from='C:\\foo\\bar'; to='C:\\'
           lastCommonSep = 3;
         }
       }
@@ -676,8 +671,8 @@ export const win32: IPath = {
     }
 
     let out = '';
-    // Generate the relative path based on the path difference between `to` and
-    // `from`
+    // 根据 `to` 与 `from` 的路径差异生成
+    // 相对路径
     for (i = fromStart + lastCommonSep + 1; i <= fromEnd; ++i) {
       if (i === fromEnd || from.charCodeAt(i) === CHAR_BACKWARD_SLASH) {
         out += out.length === 0 ? '..' : '\\..';
@@ -686,8 +681,8 @@ export const win32: IPath = {
 
     toStart += lastCommonSep;
 
-    // Lastly, append the rest of the destination (`to`) path that comes after
-    // the common path parts
+    // 最后，追加目标路径（`to`）中位于
+    // 公共路径部分之后的剩余部分
     if (out.length > 0) {
       return `${out}${toOrig.slice(toStart, toEnd)}`;
     }
@@ -700,7 +695,7 @@ export const win32: IPath = {
   },
 
   toNamespacedPath(path: string): string {
-    // Note: this will *probably* throw somewhere.
+    // 注意：这*多半*会在某处抛出异常。
     if (typeof path !== 'string' || path.length === 0) {
       return path;
     }
@@ -712,18 +707,18 @@ export const win32: IPath = {
     }
 
     if (resolvedPath.charCodeAt(0) === CHAR_BACKWARD_SLASH) {
-      // Possible UNC root
+      // 可能是 UNC 根路径
       if (resolvedPath.charCodeAt(1) === CHAR_BACKWARD_SLASH) {
         const code = resolvedPath.charCodeAt(2);
         if (code !== CHAR_QUESTION_MARK && code !== CHAR_DOT) {
-          // Matched non-long UNC root, convert the path to a long UNC path
+          // 匹配到非长路径形式的 UNC 根，将路径转换为长 UNC 路径
           return `\\\\?\\UNC\\${resolvedPath.slice(2)}`;
         }
       }
     } else if (isWindowsDeviceRoot(resolvedPath.charCodeAt(0)) &&
       resolvedPath.charCodeAt(1) === CHAR_COLON &&
       resolvedPath.charCodeAt(2) === CHAR_BACKWARD_SLASH) {
-      // Matched device root, convert the path to a long UNC path
+      // 匹配到设备根，将路径转换为长 UNC 路径
       return `\\\\?\\${resolvedPath}`;
     }
 
@@ -741,54 +736,54 @@ export const win32: IPath = {
     const code = path.charCodeAt(0);
 
     if (len === 1) {
-      // `path` contains just a path separator, exit early to avoid
-      // unnecessary work or a dot.
+      // `path` 仅包含一个路径分隔符，提前返回以避免
+      // 不必要的处理或产生点号。
       return isPathSeparator(code) ? path : '.';
     }
 
-    // Try to match a root
+    // 尝试匹配根路径
     if (isPathSeparator(code)) {
-      // Possible UNC root
+      // 可能是 UNC 根路径
 
       rootEnd = offset = 1;
 
       if (isPathSeparator(path.charCodeAt(1))) {
-        // Matched double path separator at beginning
+        // 匹配到开头的双路径分隔符
         let j = 2;
         let last = j;
-        // Match 1 or more non-path separators
+        // 匹配一个或多个非路径分隔符
         while (j < len && !isPathSeparator(path.charCodeAt(j))) {
           j++;
         }
         if (j < len && j !== last) {
-          // Matched!
+          // 匹配成功！
           last = j;
-          // Match 1 or more path separators
+          // 匹配一个或多个路径分隔符
           while (j < len && isPathSeparator(path.charCodeAt(j))) {
             j++;
           }
           if (j < len && j !== last) {
-            // Matched!
+            // 匹配成功！
             last = j;
-            // Match 1 or more non-path separators
+            // 匹配一个或多个非路径分隔符
             while (j < len && !isPathSeparator(path.charCodeAt(j))) {
               j++;
             }
             if (j === len) {
-              // We matched a UNC root only
+              // 仅匹配到了 UNC 根路径
               return path;
             }
             if (j !== last) {
-              // We matched a UNC root with leftovers
+              // 匹配到了 UNC 根路径且其后仍有剩余内容
 
-              // Offset by 1 to include the separator after the UNC root to
-              // treat it as a "normal root" on top of a (UNC) root
+              // 偏移量加 1，以包含 UNC 根之后的分隔符，
+              // 将其视为叠加在 (UNC) 根之上的「普通根」
               rootEnd = offset = j + 1;
             }
           }
         }
       }
-      // Possible device root
+      // 可能是设备根路径
     } else if (isWindowsDeviceRoot(code) && path.charCodeAt(1) === CHAR_COLON) {
       rootEnd = len > 2 && isPathSeparator(path.charCodeAt(2)) ? 3 : 2;
       offset = rootEnd;
@@ -803,7 +798,7 @@ export const win32: IPath = {
           break;
         }
       } else {
-        // We saw the first non-path separator
+        // 遇到了第一个非路径分隔符
         matchedSlash = false;
       }
     }
@@ -828,9 +823,9 @@ export const win32: IPath = {
     let matchedSlash = true;
     let i;
 
-    // Check for a drive letter prefix so as not to mistake the following
-    // path separator as an extra separator at the end of the path that can be
-    // disregarded
+    // 检查盘符前缀，以免将随后的路径分隔符
+    // 误认为位于路径末尾、可忽略的
+    // 额外分隔符
     if (path.length >= 2 &&
       isWindowsDeviceRoot(path.charCodeAt(0)) &&
       path.charCodeAt(1) === CHAR_COLON) {
@@ -846,30 +841,30 @@ export const win32: IPath = {
       for (i = path.length - 1; i >= start; --i) {
         const code = path.charCodeAt(i);
         if (isPathSeparator(code)) {
-          // If we reached a path separator that was not part of a set of path
-          // separators at the end of the string, stop now
+          // 如果遇到不属于字符串末尾那组连续路径
+          // 分隔符的路径分隔符，则立即停止
           if (!matchedSlash) {
             start = i + 1;
             break;
           }
         } else {
           if (firstNonSlashEnd === -1) {
-            // We saw the first non-path separator, remember this index in case
-            // we need it if the extension ends up not matching
+            // 遇到了第一个非路径分隔符，记下该索引，
+            // 以便扩展名最终不匹配时使用
             matchedSlash = false;
             firstNonSlashEnd = i + 1;
           }
           if (extIdx >= 0) {
-            // Try to match the explicit extension
+            // 尝试匹配指定的扩展名
             if (code === suffix.charCodeAt(extIdx)) {
               if (--extIdx === -1) {
-                // We matched the extension, so mark this as the end of our path
-                // component
+                // 扩展名匹配成功，将此位置标记为路径
+                // 组成部分的结束位置
                 end = i;
               }
             } else {
-              // Extension does not match, so our result is the entire path
-              // component
+              // 扩展名不匹配，因此结果为整个路径
+              // 组成部分
               extIdx = -1;
               end = firstNonSlashEnd;
             }
@@ -886,15 +881,15 @@ export const win32: IPath = {
     }
     for (i = path.length - 1; i >= start; --i) {
       if (isPathSeparator(path.charCodeAt(i))) {
-        // If we reached a path separator that was not part of a set of path
-        // separators at the end of the string, stop now
+        // 如果遇到不属于字符串末尾那组连续路径
+        // 分隔符的路径分隔符，则立即停止
         if (!matchedSlash) {
           start = i + 1;
           break;
         }
       } else if (end === -1) {
-        // We saw the first non-path separator, mark this as the end of our
-        // path component
+        // 遇到了第一个非路径分隔符，将其标记为
+        // 路径组成部分的结束位置
         matchedSlash = false;
         end = i + 1;
       }
@@ -913,13 +908,13 @@ export const win32: IPath = {
     let startPart = 0;
     let end = -1;
     let matchedSlash = true;
-    // Track the state of characters (if any) we see before our first dot and
-    // after any path separator we find
+    // 记录第一个点号之前以及所遇到的路径分隔符之后
+    // 出现的字符状态（如有）
     let preDotState = 0;
 
-    // Check for a drive letter prefix so as not to mistake the following
-    // path separator as an extra separator at the end of the path that can be
-    // disregarded
+    // 检查盘符前缀，以免将随后的路径分隔符
+    // 误认为位于路径末尾、可忽略的
+    // 额外分隔符
 
     if (path.length >= 2 &&
       path.charCodeAt(1) === CHAR_COLON &&
@@ -930,8 +925,8 @@ export const win32: IPath = {
     for (let i = path.length - 1; i >= start; --i) {
       const code = path.charCodeAt(i);
       if (isPathSeparator(code)) {
-        // If we reached a path separator that was not part of a set of path
-        // separators at the end of the string, stop now
+        // 如果遇到不属于字符串末尾那组连续路径
+        // 分隔符的路径分隔符，则立即停止
         if (!matchedSlash) {
           startPart = i + 1;
           break;
@@ -939,13 +934,13 @@ export const win32: IPath = {
         continue;
       }
       if (end === -1) {
-        // We saw the first non-path separator, mark this as the end of our
-        // extension
+        // 遇到了第一个非路径分隔符，将其标记为
+        // 扩展名的结束位置
         matchedSlash = false;
         end = i + 1;
       }
       if (code === CHAR_DOT) {
-        // If this is our first dot, mark it as the start of our extension
+        // 如果是第一个点号，则将其标记为扩展名的起始位置
         if (startDot === -1) {
           startDot = i;
         }
@@ -953,17 +948,17 @@ export const win32: IPath = {
           preDotState = 1;
         }
       } else if (startDot !== -1) {
-        // We saw a non-dot and non-path separator before our dot, so we should
-        // have a good chance at having a non-empty extension
+        // 在点号之前遇到了既非点号也非路径分隔符的字符，
+        // 因此很可能得到非空的扩展名
         preDotState = -1;
       }
     }
 
     if (startDot === -1 ||
       end === -1 ||
-      // We saw a non-dot character immediately before the dot
+      // 点号紧前方是一个非点号字符
       preDotState === 0 ||
-      // The (right-most) trimmed path component is exactly '..'
+      // 最右侧裁剪后的路径部分恰好是 '..'
       (preDotState === 1 &&
         startDot === end - 1 &&
         startDot === startPart + 1)) {
@@ -988,64 +983,64 @@ export const win32: IPath = {
 
     if (len === 1) {
       if (isPathSeparator(code)) {
-        // `path` contains just a path separator, exit early to avoid
-        // unnecessary work
+        // `path` 仅包含一个路径分隔符，提前返回以避免
+        // 不必要的处理
         ret.root = ret.dir = path;
         return ret;
       }
       ret.base = ret.name = path;
       return ret;
     }
-    // Try to match a root
+    // 尝试匹配根路径
     if (isPathSeparator(code)) {
-      // Possible UNC root
+      // 可能是 UNC 根路径
 
       rootEnd = 1;
       if (isPathSeparator(path.charCodeAt(1))) {
-        // Matched double path separator at beginning
+        // 匹配到开头的双路径分隔符
         let j = 2;
         let last = j;
-        // Match 1 or more non-path separators
+        // 匹配一个或多个非路径分隔符
         while (j < len && !isPathSeparator(path.charCodeAt(j))) {
           j++;
         }
         if (j < len && j !== last) {
-          // Matched!
+          // 匹配成功！
           last = j;
-          // Match 1 or more path separators
+          // 匹配一个或多个路径分隔符
           while (j < len && isPathSeparator(path.charCodeAt(j))) {
             j++;
           }
           if (j < len && j !== last) {
-            // Matched!
+            // 匹配成功！
             last = j;
-            // Match 1 or more non-path separators
+            // 匹配一个或多个非路径分隔符
             while (j < len && !isPathSeparator(path.charCodeAt(j))) {
               j++;
             }
             if (j === len) {
-              // We matched a UNC root only
+              // 仅匹配到了 UNC 根路径
               rootEnd = j;
             } else if (j !== last) {
-              // We matched a UNC root with leftovers
+              // 匹配到了 UNC 根路径且其后仍有剩余内容
               rootEnd = j + 1;
             }
           }
         }
       }
     } else if (isWindowsDeviceRoot(code) && path.charCodeAt(1) === CHAR_COLON) {
-      // Possible device root
+      // 可能是设备根路径
       if (len <= 2) {
-        // `path` contains just a drive root, exit early to avoid
-        // unnecessary work
+        // `path` 仅包含盘符根目录，提前返回以避免
+        // 不必要的处理
         ret.root = ret.dir = path;
         return ret;
       }
       rootEnd = 2;
       if (isPathSeparator(path.charCodeAt(2))) {
         if (len === 3) {
-          // `path` contains just a drive root, exit early to avoid
-          // unnecessary work
+          // `path` 仅包含盘符根目录，提前返回以避免
+          // 不必要的处理
           ret.root = ret.dir = path;
           return ret;
         }
@@ -1062,16 +1057,16 @@ export const win32: IPath = {
     let matchedSlash = true;
     let i = path.length - 1;
 
-    // Track the state of characters (if any) we see before our first dot and
-    // after any path separator we find
+    // 记录第一个点号之前以及所遇到的路径分隔符之后
+    // 出现的字符状态（如有）
     let preDotState = 0;
 
-    // Get non-dir info
+    // 获取非目录部分的信息
     for (; i >= rootEnd; --i) {
       code = path.charCodeAt(i);
       if (isPathSeparator(code)) {
-        // If we reached a path separator that was not part of a set of path
-        // separators at the end of the string, stop now
+        // 如果遇到不属于字符串末尾那组连续路径
+        // 分隔符的路径分隔符，则立即停止
         if (!matchedSlash) {
           startPart = i + 1;
           break;
@@ -1079,30 +1074,30 @@ export const win32: IPath = {
         continue;
       }
       if (end === -1) {
-        // We saw the first non-path separator, mark this as the end of our
-        // extension
+        // 遇到了第一个非路径分隔符，将其标记为
+        // 扩展名的结束位置
         matchedSlash = false;
         end = i + 1;
       }
       if (code === CHAR_DOT) {
-        // If this is our first dot, mark it as the start of our extension
+        // 如果是第一个点号，则将其标记为扩展名的起始位置
         if (startDot === -1) {
           startDot = i;
         } else if (preDotState !== 1) {
           preDotState = 1;
         }
       } else if (startDot !== -1) {
-        // We saw a non-dot and non-path separator before our dot, so we should
-        // have a good chance at having a non-empty extension
+        // 在点号之前遇到了既非点号也非路径分隔符的字符，
+        // 因此很可能得到非空的扩展名
         preDotState = -1;
       }
     }
 
     if (end !== -1) {
       if (startDot === -1 ||
-        // We saw a non-dot character immediately before the dot
+        // 点号紧前方是一个非点号字符
         preDotState === 0 ||
-        // The (right-most) trimmed path component is exactly '..'
+        // 最右侧裁剪后的路径部分恰好是 '..'
         (preDotState === 1 &&
           startDot === end - 1 &&
           startDot === startPart + 1)) {
@@ -1114,9 +1109,9 @@ export const win32: IPath = {
       }
     }
 
-    // If the directory is the root, use the entire root as the `dir` including
-    // the trailing slash if any (`C:\abc` -> `C:\`). Otherwise, strip out the
-    // trailing slash (`C:\abc\def` -> `C:\abc`).
+    // 如果目录就是根，则将整个根作为 `dir`（含末尾斜杠，
+    // 如有：`C:\abc` -> `C:\`）。否则去掉末尾斜杠
+    // （`C:\abc\def` -> `C:\abc`）。
     if (startPart > 0 && startPart !== rootEnd) {
       ret.dir = path.slice(0, startPart - 1);
     } else {
@@ -1134,8 +1129,8 @@ export const win32: IPath = {
 
 const posixCwd = (() => {
   if (platformIsWin32) {
-    // Converts Windows' backslash path separators to POSIX forward slashes
-    // and truncates any drive indicator
+    // 将 Windows 的反斜杠路径分隔符转换为 POSIX 正斜杠，
+    // 并截去任何盘符标识
     const regexp = /\\/g;
     return () => {
       const cwd = process.cwd().replace(regexp, '/');
@@ -1143,7 +1138,7 @@ const posixCwd = (() => {
     };
   }
 
-  // We're already on POSIX, no need for any transformations
+  // 当前已是 POSIX 系统，无需任何转换
   return () => process.cwd();
 })();
 
@@ -1157,7 +1152,7 @@ export const posix: IPath = {
       const path = pathSegments[i];
       validateString(path, `paths[${i}]`);
 
-      // Skip empty entries
+      // 跳过空条目
       if (path.length === 0) {
         continue;
       }
@@ -1173,10 +1168,10 @@ export const posix: IPath = {
         cwd.charCodeAt(0) === CHAR_FORWARD_SLASH;
     }
 
-    // At this point the path should be resolved to a full absolute path, but
-    // handle relative paths to be safe (might happen when process.cwd() fails)
+    // 此时路径应已解析为完整的绝对路径，但为安全起见
+    // 仍处理相对路径（process.cwd() 失败时可能出现）
 
-    // Normalize the path
+    // 规范化路径
     resolvedPath = normalizeString(resolvedPath, !resolvedAbsolute, '/',
       isPosixPathSeparator);
 
@@ -1197,7 +1192,7 @@ export const posix: IPath = {
     const trailingSeparator =
       path.charCodeAt(path.length - 1) === CHAR_FORWARD_SLASH;
 
-    // Normalize the path
+    // 规范化路径
     path = normalizeString(path, !isAbsolute, '/', isPosixPathSeparator);
 
     if (path.length === 0) {
@@ -1247,7 +1242,7 @@ export const posix: IPath = {
       return '';
     }
 
-    // Trim leading forward slashes.
+    // 去除开头的正斜杠。
     from = posix.resolve(from);
     to = posix.resolve(to);
 
@@ -1261,7 +1256,7 @@ export const posix: IPath = {
     const toStart = 1;
     const toLen = to.length - toStart;
 
-    // Compare paths to find the longest common path from root
+    // 比较路径以找出从根目录开始的最长公共路径
     const length = (fromLen < toLen ? fromLen : toLen);
     let lastCommonSep = -1;
     let i = 0;
@@ -1276,44 +1271,44 @@ export const posix: IPath = {
     if (i === length) {
       if (toLen > length) {
         if (to.charCodeAt(toStart + i) === CHAR_FORWARD_SLASH) {
-          // We get here if `from` is the exact base path for `to`.
-          // For example: from='/foo/bar'; to='/foo/bar/baz'
+          // 当 `from` 恰好是 `to` 的基础路径时会走到这里。
+          // 例如：from='/foo/bar'; to='/foo/bar/baz'
           return to.slice(toStart + i + 1);
         }
         if (i === 0) {
-          // We get here if `from` is the root
-          // For example: from='/'; to='/foo'
+          // 当 `from` 是根目录时会走到这里。
+          // 例如：from='/'; to='/foo'
           return to.slice(toStart + i);
         }
       } else if (fromLen > length) {
         if (from.charCodeAt(fromStart + i) === CHAR_FORWARD_SLASH) {
-          // We get here if `to` is the exact base path for `from`.
-          // For example: from='/foo/bar/baz'; to='/foo/bar'
+          // 当 `to` 恰好是 `from` 的基础路径时会走到这里。
+          // 例如：from='/foo/bar/baz'; to='/foo/bar'
           lastCommonSep = i;
         } else if (i === 0) {
-          // We get here if `to` is the root.
-          // For example: from='/foo/bar'; to='/'
+          // 当 `to` 是根目录时会走到这里。
+          // 例如：from='/foo/bar'; to='/'
           lastCommonSep = 0;
         }
       }
     }
 
     let out = '';
-    // Generate the relative path based on the path difference between `to`
-    // and `from`.
+    // 根据 `to` 与 `from` 的路径差异生成
+    // 相对路径。
     for (i = fromStart + lastCommonSep + 1; i <= fromEnd; ++i) {
       if (i === fromEnd || from.charCodeAt(i) === CHAR_FORWARD_SLASH) {
         out += out.length === 0 ? '..' : '/..';
       }
     }
 
-    // Lastly, append the rest of the destination (`to`) path that comes after
-    // the common path parts.
+    // 最后，追加目标路径（`to`）中位于
+    // 公共路径部分之后的剩余部分。
     return `${out}${to.slice(toStart + lastCommonSep)}`;
   },
 
   toNamespacedPath(path: string): string {
-    // Non-op on posix systems
+    // 在 posix 系统上为空操作
     return path;
   },
 
@@ -1332,7 +1327,7 @@ export const posix: IPath = {
           break;
         }
       } else {
-        // We saw the first non-path separator
+        // 遇到了第一个非路径分隔符
         matchedSlash = false;
       }
     }
@@ -1366,30 +1361,30 @@ export const posix: IPath = {
       for (i = path.length - 1; i >= 0; --i) {
         const code = path.charCodeAt(i);
         if (code === CHAR_FORWARD_SLASH) {
-          // If we reached a path separator that was not part of a set of path
-          // separators at the end of the string, stop now
+          // 如果遇到不属于字符串末尾那组连续路径
+          // 分隔符的路径分隔符，则立即停止
           if (!matchedSlash) {
             start = i + 1;
             break;
           }
         } else {
           if (firstNonSlashEnd === -1) {
-            // We saw the first non-path separator, remember this index in case
-            // we need it if the extension ends up not matching
+            // 遇到了第一个非路径分隔符，记下该索引，
+            // 以便扩展名最终不匹配时使用
             matchedSlash = false;
             firstNonSlashEnd = i + 1;
           }
           if (extIdx >= 0) {
-            // Try to match the explicit extension
+            // 尝试匹配指定的扩展名
             if (code === suffix.charCodeAt(extIdx)) {
               if (--extIdx === -1) {
-                // We matched the extension, so mark this as the end of our path
-                // component
+                // 扩展名匹配成功，将此位置标记为路径
+                // 组成部分的结束位置
                 end = i;
               }
             } else {
-              // Extension does not match, so our result is the entire path
-              // component
+              // 扩展名不匹配，因此结果为整个路径
+              // 组成部分
               extIdx = -1;
               end = firstNonSlashEnd;
             }
@@ -1406,15 +1401,15 @@ export const posix: IPath = {
     }
     for (i = path.length - 1; i >= 0; --i) {
       if (path.charCodeAt(i) === CHAR_FORWARD_SLASH) {
-        // If we reached a path separator that was not part of a set of path
-        // separators at the end of the string, stop now
+        // 如果遇到不属于字符串末尾那组连续路径
+        // 分隔符的路径分隔符，则立即停止
         if (!matchedSlash) {
           start = i + 1;
           break;
         }
       } else if (end === -1) {
-        // We saw the first non-path separator, mark this as the end of our
-        // path component
+        // 遇到了第一个非路径分隔符，将其标记为
+        // 路径组成部分的结束位置
         matchedSlash = false;
         end = i + 1;
       }
@@ -1432,14 +1427,14 @@ export const posix: IPath = {
     let startPart = 0;
     let end = -1;
     let matchedSlash = true;
-    // Track the state of characters (if any) we see before our first dot and
-    // after any path separator we find
+    // 记录第一个点号之前以及所遇到的路径分隔符之后
+    // 出现的字符状态（如有）
     let preDotState = 0;
     for (let i = path.length - 1; i >= 0; --i) {
       const char = path[i];
       if (char === '/') {
-        // If we reached a path separator that was not part of a set of path
-        // separators at the end of the string, stop now
+        // 如果遇到不属于字符串末尾那组连续路径
+        // 分隔符的路径分隔符，则立即停止
         if (!matchedSlash) {
           startPart = i + 1;
           break;
@@ -1447,13 +1442,13 @@ export const posix: IPath = {
         continue;
       }
       if (end === -1) {
-        // We saw the first non-path separator, mark this as the end of our
-        // extension
+        // 遇到了第一个非路径分隔符，将其标记为
+        // 扩展名的结束位置
         matchedSlash = false;
         end = i + 1;
       }
       if (char === '.') {
-        // If this is our first dot, mark it as the start of our extension
+        // 如果是第一个点号，则将其标记为扩展名的起始位置
         if (startDot === -1) {
           startDot = i;
         }
@@ -1461,17 +1456,17 @@ export const posix: IPath = {
           preDotState = 1;
         }
       } else if (startDot !== -1) {
-        // We saw a non-dot and non-path separator before our dot, so we should
-        // have a good chance at having a non-empty extension
+        // 在点号之前遇到了既非点号也非路径分隔符的字符，
+        // 因此很可能得到非空的扩展名
         preDotState = -1;
       }
     }
 
     if (startDot === -1 ||
       end === -1 ||
-      // We saw a non-dot character immediately before the dot
+      // 点号紧前方是一个非点号字符
       preDotState === 0 ||
-      // The (right-most) trimmed path component is exactly '..'
+      // 最右侧裁剪后的路径部分恰好是 '..'
       (preDotState === 1 &&
         startDot === end - 1 &&
         startDot === startPart + 1)) {
@@ -1503,16 +1498,16 @@ export const posix: IPath = {
     let matchedSlash = true;
     let i = path.length - 1;
 
-    // Track the state of characters (if any) we see before our first dot and
-    // after any path separator we find
+    // 记录第一个点号之前以及所遇到的路径分隔符之后
+    // 出现的字符状态（如有）
     let preDotState = 0;
 
-    // Get non-dir info
+    // 获取非目录部分的信息
     for (; i >= start; --i) {
       const code = path.charCodeAt(i);
       if (code === CHAR_FORWARD_SLASH) {
-        // If we reached a path separator that was not part of a set of path
-        // separators at the end of the string, stop now
+        // 如果遇到不属于字符串末尾那组连续路径
+        // 分隔符的路径分隔符，则立即停止
         if (!matchedSlash) {
           startPart = i + 1;
           break;
@@ -1520,21 +1515,21 @@ export const posix: IPath = {
         continue;
       }
       if (end === -1) {
-        // We saw the first non-path separator, mark this as the end of our
-        // extension
+        // 遇到了第一个非路径分隔符，将其标记为
+        // 扩展名的结束位置
         matchedSlash = false;
         end = i + 1;
       }
       if (code === CHAR_DOT) {
-        // If this is our first dot, mark it as the start of our extension
+        // 如果是第一个点号，则将其标记为扩展名的起始位置
         if (startDot === -1) {
           startDot = i;
         } else if (preDotState !== 1) {
           preDotState = 1;
         }
       } else if (startDot !== -1) {
-        // We saw a non-dot and non-path separator before our dot, so we should
-        // have a good chance at having a non-empty extension
+        // 在点号之前遇到了既非点号也非路径分隔符的字符，
+        // 因此很可能得到非空的扩展名
         preDotState = -1;
       }
     }
@@ -1542,9 +1537,9 @@ export const posix: IPath = {
     if (end !== -1) {
       const start = startPart === 0 && isAbsolute ? 1 : startPart;
       if (startDot === -1 ||
-        // We saw a non-dot character immediately before the dot
+        // 点号紧前方是一个非点号字符
         preDotState === 0 ||
-        // The (right-most) trimmed path component is exactly '..'
+        // 最右侧裁剪后的路径部分恰好是 '..'
         (preDotState === 1 &&
           startDot === end - 1 &&
           startDot === startPart + 1)) {

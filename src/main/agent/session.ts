@@ -1,5 +1,5 @@
 import type { IDBPersister } from '@/main/database/types';
-import { generateUuid } from '@/base/static/uuid';
+import { generateUuid } from '@/base/uuid';
 import {
   DEFAULT_CHAT_TITLE,
   SESSION_SCHEMA_VERSION,

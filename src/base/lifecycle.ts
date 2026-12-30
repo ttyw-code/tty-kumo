@@ -1,22 +1,16 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
-
 import { ResourceMap } from '@/base/map.js';
-import { URI } from '@/base/static/uri.js';
+import { URI } from '@/base/uri.js';
 import { Iterable } from '@/base/iterator.js';
 import { BugIndicatingError, onUnexpectedError } from '@/base/error.js';
 
-// #region Disposable Tracking
+// #region Disposable 追踪
 
 /**
- * Enables logging of potentially leaked disposables.
+ * 启用对可能泄漏的 disposable 的日志记录。
  *
- * A disposable is considered leaked if it is not disposed or not registered as the child of
- * another disposable. This tracking is very simple an only works for classes that either
- * extend Disposable or use a DisposableStore. This means there are a lot of false positives.
+ * 若一个 disposable 既未被释放，也未注册为另一个 disposable 的子对象，则视为泄漏。
+ * 此追踪机制非常简单，仅适用于继承 Disposable 或使用 DisposableStore 的类，
+ * 因此会产生大量误报。
  */
 const TRACK_DISPOSABLES = false;
 let disposableTracker: IDisposableTracker | null = null;
@@ -49,27 +43,28 @@ export function createSingleCallFunction<T extends Function>(this: unknown, fn: 
 
 export interface IDisposableTracker {
   /**
-   * Is called on construction of a disposable.
+   * 在构造 disposable 时调用。
   */
   trackDisposable(disposable: IDisposable): void;
 
   /**
-   * Is called when a disposable is registered as child of another disposable (e.g. {@link DisposableStore}).
-   * If parent is `null`, the disposable is removed from its former parent.
+   * 当一个 disposable 注册为另一个 disposable 的子对象时调用（例如 {@link DisposableStore}）。
+   * 若 parent 为 `null`，则该 disposable 会从此前的父对象中移除。
   */
   setParent(child: IDisposable, parent: IDisposable | null): void;
 
   /**
-   * Is called after a disposable is disposed.
+   * 在 disposable 被释放后调用。
   */
   markAsDisposed(disposable: IDisposable): void;
 
   /**
-   * Indicates that the given object is a singleton which does not need to be disposed.
+   * 表示给定对象是无需释放的单例。
   */
   markAsSingleton(disposable: IDisposable): void;
 }
 
+/** 基于 GC 的 Disposable 泄漏追踪器（开发环境用，检测未释放对象） */
 export class GCBasedDisposableTracker implements IDisposableTracker {
 
   private readonly _registry = new FinalizationRegistry<string>(heldValue => {
@@ -315,7 +310,7 @@ function setParentOfDisposables(children: IDisposable[], parent: IDisposable | n
 }
 
 /**
- * Indicates that the given object is a singleton which does not need to be disposed.
+ * 表示给定对象是无需释放的单例。
 */
 export function markAsSingleton<T extends IDisposable>(singleton: T): T {
   disposableTracker?.markAsSingleton(singleton);
@@ -325,20 +320,20 @@ export function markAsSingleton<T extends IDisposable>(singleton: T): T {
 // #endregion
 
 /**
- * An object that performs a cleanup operation when `.dispose()` is called.
+ * 调用 `.dispose()` 时执行清理操作的对象。
  *
- * Some examples of how disposables are used:
+ * disposable 的一些用法示例：
  *
- * - An event listener that removes itself when `.dispose()` is called.
- * - A resource such as a file system watcher that cleans up the resource when `.dispose()` is called.
- * - The return value from registering a provider. When `.dispose()` is called, the provider is unregistered.
+ * - 事件监听器：调用 `.dispose()` 时移除自身。
+ * - 文件系统监视器等资源：调用 `.dispose()` 时清理该资源。
+ * - 注册 provider 的返回值：调用 `.dispose()` 时取消注册该 provider。
  */
 export interface IDisposable {
   dispose(): void;
 }
 
 /**
- * Check if `thing` is {@link IDisposable disposable}.
+ * 检查 `thing` 是否为 {@link IDisposable disposable}。
  */
 export function isDisposable<E>(thing: E): thing is E & IDisposable {
   // eslint-disable-next-line local/code-no-any-casts
@@ -346,7 +341,7 @@ export function isDisposable<E>(thing: E): thing is E & IDisposable {
 }
 
 /**
- * Disposes of the value(s) passed in.
+ * 释放传入的一个或多个值。
  */
 export function dispose<T extends IDisposable>(disposable: T): T;
 export function dispose<T extends IDisposable>(disposable: T | undefined): T | undefined;
@@ -390,7 +385,7 @@ export function disposeIfDisposable<T extends IDisposable | object>(disposables:
 }
 
 /**
- * Combine multiple disposable values into a single {@link IDisposable}.
+ * 将多个 disposable 值合并为单个 {@link IDisposable}。
  */
 export function combinedDisposable(...disposables: IDisposable[]): IDisposable {
   const parent = toDisposable(() => dispose(disposables));
@@ -422,21 +417,22 @@ class FunctionDisposable implements IDisposable {
 }
 
 /**
- * Turn a function that implements dispose into an {@link IDisposable}.
+ * 将实现 dispose 的函数包装为 {@link IDisposable}。
  *
- * @param fn Clean up function, guaranteed to be called only **once**.
+ * @param fn 清理函数，保证仅会被调用 **一次**。
  */
 export function toDisposable(fn: () => void): IDisposable {
   return new FunctionDisposable(fn);
 }
 
 /**
- * Manages a collection of disposable values.
+ * 管理一组 disposable 值。
  *
- * This is the preferred way to manage multiple disposables. A `DisposableStore` is safer to work with than an
- * `IDisposable[]` as it considers edge cases, such as registering the same value multiple times or adding an item to a
- * store that has already been disposed of.
+ * 这是管理多个 disposable 的首选方式。
+ * 相比 `IDisposable[]`，`DisposableStore` 更安全，因为它考虑了边界情况，
+ * 例如多次注册同一个值，或向已释放的 store 添加元素。
  */
+/** 可释放对象集合：统一持有多个 IDisposable，dispose 时一次释放全部 */
 export class DisposableStore implements IDisposable {
 
   static DISABLE_DISPOSED_WARNING = false;
@@ -449,9 +445,9 @@ export class DisposableStore implements IDisposable {
   }
 
   /**
-   * Dispose of all registered disposables and mark this object as disposed.
+   * 释放所有已注册的 disposable，并将此对象标记为已释放。
    *
-   * Any future disposables added to this object will be disposed of on `add`.
+   * 此后添加到此对象的任何 disposable 都会在 `add` 时立即被释放。
    */
   public dispose(): void {
     if (this._isDisposed) {
@@ -464,14 +460,14 @@ export class DisposableStore implements IDisposable {
   }
 
   /**
-   * @return `true` if this object has been disposed of.
+   * @return 若此对象已被释放，则返回 `true`。
    */
   public get isDisposed(): boolean {
     return this._isDisposed;
   }
 
   /**
-   * Dispose of all registered disposables but do not mark this object as disposed.
+   * 释放所有已注册的 disposable，但不将此对象标记为已释放。
    */
   public clear(): void {
     if (this._toDispose.size === 0) {
@@ -486,7 +482,7 @@ export class DisposableStore implements IDisposable {
   }
 
   /**
-   * Add a new {@link IDisposable disposable} to the collection.
+   * 向集合中添加一个新的 {@link IDisposable disposable}。
    */
   public add<T extends IDisposable>(o: T): T {
     if (!o || o === Disposable.None) {
@@ -509,8 +505,8 @@ export class DisposableStore implements IDisposable {
   }
 
   /**
-   * Deletes a disposable from store and disposes of it. This will not throw or warn and proceed to dispose the
-   * disposable even when the disposable is not part in the store.
+   * 从 store 中删除一个 disposable 并释放它。即使该 disposable 不在 store 中，
+   * 也不会抛出异常或发出警告，仍会继续释放它。
    */
   public delete<T extends IDisposable>(o: T): void {
     if (!o) {
@@ -524,7 +520,7 @@ export class DisposableStore implements IDisposable {
   }
 
   /**
-   * Deletes the value from the store, but does not dispose it.
+   * 从 store 中删除该值，但不释放它。
    */
   public deleteAndLeak<T extends IDisposable>(o: T): void {
     if (!o) {
@@ -543,16 +539,17 @@ export class DisposableStore implements IDisposable {
 }
 
 /**
- * Abstract base class for a {@link IDisposable disposable} object.
+ * {@link IDisposable disposable} 对象的抽象基类。
  *
- * Subclasses can {@linkcode _register} disposables that will be automatically cleaned up when this object is disposed of.
+ * 子类可通过 {@linkcode _register} 注册 disposable，当此对象被释放时会自动清理它们。
  */
+/** 可释放基类：子类通过 _register 注册子资源，dispose 时自动释放 */
 export abstract class Disposable implements IDisposable {
 
   /**
-   * A disposable that does nothing when it is disposed of.
+   * 释放时不执行任何操作的 disposable。
    *
-   * TODO: This should not be a static property.
+   * TODO: 这不应是静态属性。
    */
   static readonly None = Object.freeze<IDisposable>({ dispose() { } });
 
@@ -570,7 +567,7 @@ export abstract class Disposable implements IDisposable {
   }
 
   /**
-   * Adds `o` to the collection of disposables managed by this object.
+   * 将 `o` 添加到此对象管理的 disposable 集合中。
    */
   protected _register<T extends IDisposable>(o: T): T {
     if ((o as unknown as Disposable) === this) {
@@ -581,11 +578,12 @@ export abstract class Disposable implements IDisposable {
 }
 
 /**
- * Manages the lifecycle of a disposable value that may be changed.
+ * 管理一个可能变化的 disposable 值的生命周期。
  *
- * This ensures that when the disposable value is changed, the previously held disposable is disposed of. You can
- * also register a `MutableDisposable` on a `Disposable` to ensure it is automatically cleaned up.
+ * 这确保在更换 disposable 值时，会先释放之前持有的 disposable。你也可以
+ * 将 `MutableDisposable` 注册到 `Disposable` 上，以确保其被自动清理。
  */
+/** 可替换的单个可释放对象：赋新值时先释放旧值 */
 export class MutableDisposable<T extends IDisposable> implements IDisposable {
   private _value?: T;
   private _isDisposed = false;
@@ -595,23 +593,23 @@ export class MutableDisposable<T extends IDisposable> implements IDisposable {
   }
 
   /**
-   * Get the currently held disposable value, or `undefined` if this MutableDisposable has been disposed
+   * 获取当前持有的 disposable 值；若此 MutableDisposable 已释放，则返回 `undefined`。
    */
   get value(): T | undefined {
     return this._isDisposed ? undefined : this._value;
   }
 
   /**
-   * Set a new disposable value.
+   * 设置新的 disposable 值。
    *
-   * Behaviour:
-   * - If the MutableDisposable has been disposed, the setter is a no-op.
-   * - If the new value is strictly equal to the current value, the setter is a no-op.
-   * - Otherwise the previous value (if any) is disposed and the new value is stored.
+   * 行为：
+   * - 若此 MutableDisposable 已释放，则此 setter 为空操作。
+   * - 若新值与当前值严格相等，则此 setter 为空操作。
+   * - 否则释放先前的值（如有）并存储新值。
    *
-   * Related helpers:
-   * - clear() resets the value to `undefined` (and disposes the previous value).
-   * - clearAndLeak() returns the old value without disposing it and removes its parent.
+   * 相关辅助方法：
+   * - clear() 将值重置为 `undefined`（并释放先前的值）。
+   * - clearAndLeak() 返回旧值但不释放它，并移除其父对象。
    */
   set value(value: T | undefined) {
     if (this._isDisposed || value === this._value) {
@@ -626,7 +624,7 @@ export class MutableDisposable<T extends IDisposable> implements IDisposable {
   }
 
   /**
-   * Resets the stored value and disposed of the previously stored value.
+   * 重置存储的值，并释放先前存储的值。
    */
   clear(): void {
     this.value = undefined;
@@ -640,8 +638,8 @@ export class MutableDisposable<T extends IDisposable> implements IDisposable {
   }
 
   /**
-   * Clears the value, but does not dispose it.
-   * The old value is returned.
+   * 清除该值，但不释放它。
+   * 返回旧值。
   */
   clearAndLeak(): T | undefined {
     const oldValue = this._value;
@@ -654,9 +652,10 @@ export class MutableDisposable<T extends IDisposable> implements IDisposable {
 }
 
 /**
- * Manages the lifecycle of a disposable value that may be changed like {@link MutableDisposable}, but the value must
- * exist and cannot be undefined.
+ * 与 {@link MutableDisposable} 类似，管理一个可能变化的 disposable 值的生命周期，
+ * 但该值必须存在，不能为 undefined。
  */
+/** 必填版 MutableDisposable：value 永不为 undefined */
 export class MandatoryMutableDisposable<T extends IDisposable> implements IDisposable {
   private readonly _disposable = new MutableDisposable<T>();
   private _isDisposed = false;
@@ -682,6 +681,7 @@ export class MandatoryMutableDisposable<T extends IDisposable> implements IDispo
   }
 }
 
+/** 引用计数包装：acquire 增计数、release 减计数，归零时释放目标 */
 export class RefCountedDisposable {
 
   private _counter: number = 1;
@@ -707,6 +707,7 @@ export interface IReference<T> extends IDisposable {
   readonly object: T;
 }
 
+/** 按 key 缓存带引用计数的对象；引用归零自动移除并释放 */
 export abstract class ReferenceCollection<T> {
 
   private readonly references: Map<string, { readonly object: T; counter: number; }> = new Map();
@@ -737,9 +738,10 @@ export abstract class ReferenceCollection<T> {
 }
 
 /**
- * Unwraps a reference collection of promised values. Makes sure
- * references are disposed whenever promises get rejected.
+ * 解包由 Promise 值组成的引用集合，确保当 Promise 被拒绝时，
+ * 相应的引用也会被释放。
  */
+/** 异步版 ReferenceCollection：按 key 异步创建对象并管理引用计数 */
 export class AsyncReferenceCollection<T> {
 
   constructor(private referenceCollection: ReferenceCollection<Promise<T>>) { }
@@ -761,6 +763,7 @@ export class AsyncReferenceCollection<T> {
   }
 }
 
+/** 永生引用：释放时为空操作，用于不需要回收的对象 */
 export class ImmortalReference<T> implements IReference<T> {
   constructor(public object: T) { }
   dispose(): void { /* noop */ }
@@ -776,8 +779,9 @@ export function disposeOnReturn(fn: (store: DisposableStore) => void): void {
 }
 
 /**
- * A map the manages the lifecycle of the values that it stores.
+ * 管理所存储值生命周期的 Map。
  */
+/** 以 key 索引可释放对象的 Map，dispose 时释放所有值 */
 export class DisposableMap<K, V extends IDisposable = IDisposable> implements IDisposable {
 
   private readonly _store: Map<K, V>;
@@ -789,9 +793,9 @@ export class DisposableMap<K, V extends IDisposable = IDisposable> implements ID
   }
 
   /**
-   * Disposes of all stored values and mark this object as disposed.
+   * 释放所有存储的值，并将此对象标记为已释放。
    *
-   * Trying to use this object after it has been disposed of is an error.
+   * 在此对象被释放后再使用它属于错误行为。
    */
   dispose(): void {
     markAsDisposed(this);
@@ -800,7 +804,7 @@ export class DisposableMap<K, V extends IDisposable = IDisposable> implements ID
   }
 
   /**
-   * Disposes of all stored values and clear the map, but DO NOT mark this object as disposed.
+   * 释放所有存储的值并清空 Map，但不将此对象标记为已释放。
    */
   clearAndDisposeAll(): void {
     if (!this._store.size) {
@@ -840,7 +844,7 @@ export class DisposableMap<K, V extends IDisposable = IDisposable> implements ID
   }
 
   /**
-   * Delete the value stored for `key` from this map and also dispose of it.
+   * 从此 Map 中删除 `key` 对应的值并释放它。
    */
   deleteAndDispose(key: K): void {
     this._store.get(key)?.dispose();
@@ -848,8 +852,8 @@ export class DisposableMap<K, V extends IDisposable = IDisposable> implements ID
   }
 
   /**
-   * Delete the value stored for `key` from this map but return it. The caller is
-   * responsible for disposing of the value.
+   * 从此 Map 中删除 `key` 对应的值并返回它。调用方
+   * 负责释放该值。
    */
   deleteAndLeak(key: K): V | undefined {
     const value = this._store.get(key);
@@ -874,8 +878,9 @@ export class DisposableMap<K, V extends IDisposable = IDisposable> implements ID
 }
 
 /**
- * A set that manages the lifecycle of the values that it stores.
+ * 管理所存储值生命周期的 Set。
  */
+/** 可释放对象的 Set，dispose 时释放所有元素 */
 export class DisposableSet<V extends IDisposable = IDisposable> implements IDisposable {
 
   private readonly _store: Set<V>;
@@ -887,9 +892,9 @@ export class DisposableSet<V extends IDisposable = IDisposable> implements IDisp
   }
 
   /**
-   * Disposes of all stored values and mark this object as disposed.
+   * 释放所有存储的值，并将此对象标记为已释放。
    *
-   * Trying to use this object after it has been disposed of is an error.
+   * 在此对象被释放后再使用它属于错误行为。
    */
   dispose(): void {
     markAsDisposed(this);
@@ -898,7 +903,7 @@ export class DisposableSet<V extends IDisposable = IDisposable> implements IDisp
   }
 
   /**
-   * Disposes of all stored values and clear the set, but DO NOT mark this object as disposed.
+   * 释放所有存储的值并清空 Set，但不将此对象标记为已释放。
    */
   clearAndDisposeAll(): void {
     if (!this._store.size) {
@@ -930,7 +935,7 @@ export class DisposableSet<V extends IDisposable = IDisposable> implements IDisp
   }
 
   /**
-   * Delete the value from this set and also dispose of it.
+   * 从此 Set 中删除该值并释放它。
    */
   deleteAndDispose(value: V): void {
     if (this._store.delete(value)) {
@@ -939,8 +944,8 @@ export class DisposableSet<V extends IDisposable = IDisposable> implements IDisp
   }
 
   /**
-   * Delete the value from this set but return it. The caller is
-   * responsible for disposing of the value.
+   * 从此 Set 中删除该值并返回它。调用方
+   * 负责释放该值。
    */
   deleteAndLeak(value: V): V | undefined {
     if (this._store.delete(value)) {
@@ -960,7 +965,7 @@ export class DisposableSet<V extends IDisposable = IDisposable> implements IDisp
 }
 
 /**
- * Call `then` on a Promise, unless the returned disposable is disposed.
+ * 对 Promise 调用 `then`，除非返回的 disposable 已被释放。
  */
 export function thenIfNotDisposed<T>(promise: Promise<T>, then: (result: T) => void): IDisposable {
   let disposed = false;
@@ -976,9 +981,9 @@ export function thenIfNotDisposed<T>(promise: Promise<T>, then: (result: T) => v
 }
 
 /**
- * Call `then` on a promise that resolves to a {@link IDisposable}, then either register the
- * disposable or register it to the {@link DisposableStore}, depending on whether the store is
- * disposed or not.
+ * 对一个会解析为 {@link IDisposable} 的 promise 调用 `then`，然后根据
+ * {@link DisposableStore} 是否已被释放，决定将该 disposable 直接释放，
+ * 还是注册到该 store 中。
  */
 export function thenRegisterOrDispose<T extends IDisposable>(promise: Promise<T>, store: DisposableStore): Promise<T> {
   return promise.then(disposable => {
@@ -991,6 +996,7 @@ export function thenRegisterOrDispose<T extends IDisposable>(promise: Promise<T>
   });
 }
 
+/** 以 URI 为 key 的 DisposableMap，按资源路径管理可释放对象 */
 export class DisposableResourceMap<V extends IDisposable = IDisposable> extends DisposableMap<URI, V> {
   constructor() {
     super(new ResourceMap());

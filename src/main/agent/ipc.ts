@@ -24,7 +24,7 @@ import { ToolConfirmGateway } from './confirm';
 import { RendererRequester } from './renderer-request';
 import type { ISessionStore } from './session';
 import { toLLMMessages } from './history';
-import { generateUuid } from '@/base/static/uuid';
+import { generateUuid } from '@/base/uuid';
 
 export interface AgentIpcHandle {
   /** 工具确认网关：窗口销毁 / 进程退出时 dispose */

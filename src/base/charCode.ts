@@ -1,91 +1,86 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
-// Names from https://blog.codinghorror.com/ascii-pronunciation-rules-for-programmers/
+// 名称取自 https://blog.codinghorror.com/ascii-pronunciation-rules-for-programmers/
 
 /**
- * An inlined enum containing useful character codes (to be used with String.charCodeAt).
- * Please leave the const keyword such that it gets inlined when compiled to JavaScript!
+ * 一个内联枚举，包含常用的字符码（可与 String.charCodeAt 配合使用）。
+ * 请保留 const 关键字，以便在编译为 JavaScript 时将其内联！
  */
 export const enum CharCode {
   Null = 0,
   /**
-   * The `\b` character.
+   * `\b` 字符。
    */
   Backspace = 8,
   /**
-   * The `\t` character.
+   * `\t` 字符。
    */
   Tab = 9,
   /**
-   * The `\n` character.
+   * `\n` 字符。
    */
   LineFeed = 10,
   /**
-   * The `\r` character.
+   * `\r` 字符。
    */
   CarriageReturn = 13,
   Space = 32,
   /**
-   * The `!` character.
+   * `!` 字符。
    */
   ExclamationMark = 33,
   /**
-   * The `"` character.
+   * `"` 字符。
    */
   DoubleQuote = 34,
   /**
-   * The `#` character.
+   * `#` 字符。
    */
   Hash = 35,
   /**
-   * The `$` character.
+   * `$` 字符。
    */
   DollarSign = 36,
   /**
-   * The `%` character.
+   * `%` 字符。
    */
   PercentSign = 37,
   /**
-   * The `&` character.
+   * `&` 字符。
    */
   Ampersand = 38,
   /**
-   * The `'` character.
+   * `'` 字符。
    */
   SingleQuote = 39,
   /**
-   * The `(` character.
+   * `(` 字符。
    */
   OpenParen = 40,
   /**
-   * The `)` character.
+   * `)` 字符。
    */
   CloseParen = 41,
   /**
-   * The `*` character.
+   * `*` 字符。
    */
   Asterisk = 42,
   /**
-   * The `+` character.
+   * `+` 字符。
    */
   Plus = 43,
   /**
-   * The `,` character.
+   * `,` 字符。
    */
   Comma = 44,
   /**
-   * The `-` character.
+   * `-` 字符。
    */
   Dash = 45,
   /**
-   * The `.` character.
+   * `.` 字符。
    */
   Period = 46,
   /**
-   * The `/` character.
+   * `/` 字符。
    */
   Slash = 47,
 
@@ -101,31 +96,31 @@ export const enum CharCode {
   Digit9 = 57,
 
   /**
-   * The `:` character.
+   * `:` 字符。
    */
   Colon = 58,
   /**
-   * The `;` character.
+   * `;` 字符。
    */
   Semicolon = 59,
   /**
-   * The `<` character.
+   * `<` 字符。
    */
   LessThan = 60,
   /**
-   * The `=` character.
+   * `=` 字符。
    */
   Equals = 61,
   /**
-   * The `>` character.
+   * `>` 字符。
    */
   GreaterThan = 62,
   /**
-   * The `?` character.
+   * `?` 字符。
    */
   QuestionMark = 63,
   /**
-   * The `@` character.
+   * `@` 字符。
    */
   AtSign = 64,
 
@@ -157,27 +152,27 @@ export const enum CharCode {
   Z = 90,
 
   /**
-   * The `[` character.
+   * `[` 字符。
    */
   OpenSquareBracket = 91,
   /**
-   * The `\` character.
+   * `\` 字符。
    */
   Backslash = 92,
   /**
-   * The `]` character.
+   * `]` 字符。
    */
   CloseSquareBracket = 93,
   /**
-   * The `^` character.
+   * `^` 字符。
    */
   Caret = 94,
   /**
-   * The `_` character.
+   * `_` 字符。
    */
   Underline = 95,
   /**
-   * The ``(`)`` character.
+   * ``(`)`` 字符。
    */
   BackTick = 96,
 
@@ -209,25 +204,25 @@ export const enum CharCode {
   z = 122,
 
   /**
-   * The `{` character.
+   * `{` 字符。
    */
   OpenCurlyBrace = 123,
   /**
-   * The `|` character.
+   * `|` 字符。
    */
   Pipe = 124,
   /**
-   * The `}` character.
+   * `}` 字符。
    */
   CloseCurlyBrace = 125,
   /**
-   * The `~` character.
+   * `~` 字符。
    */
   Tilde = 126,
 
   /**
-   * The &nbsp; (no-break space) character.
-   * Unicode Character 'NO-BREAK SPACE' (U+00A0)
+   * &nbsp;（不换行空格）字符。
+   * Unicode 字符 'NO-BREAK SPACE' (U+00A0)
    */
   NoBreakSpace = 160,
 
@@ -345,17 +340,17 @@ export const enum CharCode {
   U_Combining_Latin_Small_Letter_X = 0x036F, 						//	U+036F	Combining Latin Small Letter X
 
   /**
-   * Unicode Character 'LINE SEPARATOR' (U+2028)
+   * Unicode 字符 'LINE SEPARATOR' (U+2028)
    * http://www.fileformat.info/info/unicode/char/2028/index.htm
    */
   LINE_SEPARATOR = 0x2028,
   /**
-   * Unicode Character 'PARAGRAPH SEPARATOR' (U+2029)
+   * Unicode 字符 'PARAGRAPH SEPARATOR' (U+2029)
    * http://www.fileformat.info/info/unicode/char/2029/index.htm
    */
   PARAGRAPH_SEPARATOR = 0x2029,
   /**
-   * Unicode Character 'NEXT LINE' (U+0085)
+   * Unicode 字符 'NEXT LINE' (U+0085)
    * http://www.fileformat.info/info/unicode/char/0085/index.htm
    */
   NEXT_LINE = 0x0085,
@@ -440,7 +435,7 @@ export const enum CharCode {
 
   /**
    * UTF-8 BOM
-   * Unicode Character 'ZERO WIDTH NO-BREAK SPACE' (U+FEFF)
+   * Unicode 字符 'ZERO WIDTH NO-BREAK SPACE' (U+FEFF)
    * http://www.fileformat.info/info/unicode/char/feff/index.htm
    */
   UTF8_BOM = 65279,

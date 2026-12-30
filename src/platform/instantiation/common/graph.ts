@@ -1,8 +1,4 @@
-/*---------------------------------------------------------------------------------------------
- *  Copyright (c) Microsoft Corporation. All rights reserved.
- *  Licensed under the MIT License. See License.txt in the project root for license information.
- *--------------------------------------------------------------------------------------------*/
-
+/** 依赖图节点，保存出边与入边 */
 export class Node<T> {
 
 
@@ -15,12 +11,13 @@ export class Node<T> {
 	) { }
 }
 
+/** 有向图：用于依赖排序与环检测 */
 export class Graph<T> {
 
 	private readonly _nodes = new Map<string, Node<T>>();
 
 	constructor(private readonly _hashFn: (element: T) => string) {
-		// empty
+		// 空实现
 	}
 
 	roots(): Node<T>[] {
@@ -80,8 +77,8 @@ export class Graph<T> {
 	}
 
 	/**
-	 * This is brute force and slow and **only** be used
-	 * to trouble shoot.
+	 * 这是暴力搜索，速度很慢，**仅**用于
+	 * 排查问题。
 	 */
 	findCycleSlow() {
 		for (const [id, node] of this._nodes) {

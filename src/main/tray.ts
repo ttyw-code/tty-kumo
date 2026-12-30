@@ -1,14 +1,8 @@
 import { app, Menu, Tray, nativeImage } from 'electron';
-import path from 'path';
-
-function getTrayIconPath(): string {
-  const iconFile = process.platform === 'darwin' ? 'brain.icns' : 'brain.ico';
-  const appRoot = app.isPackaged ? process.resourcesPath : process.cwd();
-  return path.join(appRoot, 'build', 'icons', iconFile);
-}
+import { getIconPath } from '@/base/platform';
 
 export function createTray(onDoubleClick: () => void): Tray {
-  const iconPath = getTrayIconPath();
+  const iconPath = getIconPath();
   const trayImage = nativeImage.createFromPath(iconPath);
   if (trayImage.isEmpty()) {
     console.warn('Tray icon not found or could not be loaded:', iconPath);
